@@ -546,7 +546,7 @@
     // «Добавить» — не место, а действие: подсвечиваем вкладку, с которой пришли.
     var active = route.name === 'add' ? 'summary'
       : route.name === 'months' ? (route.from === 'tx' ? 'tx' : 'summary')
-      : route.name === 'report' ? 'summary'
+      : route.name === 'report' ? (route.from === 'tx' ? 'tx' : 'summary')
       : (route.name === 'payments' || route.name === 'reminders' || route.name === 'tasks' || route.name === 'leisure' || route.name === 'module-placeholder') ? 'plans'
       : route.name === 'limits' ? 'settings'
       : route.name;
@@ -1022,9 +1022,12 @@
 
   // Отчёт за месяц: использует уже загруженную сводку месяца, поэтому
   // открывается мгновенно и не делает отдельного запроса при возврате.
+  var reportOrigin = 'summary';
   function openReport(force) {
     if (!st.member) return goHome();
-    route = { name: 'report' };
+    if (route.name === 'tx') reportOrigin = 'tx';
+    else if (route.name !== 'report' && route.name !== 'months') reportOrigin = 'summary';
+    route = { name: 'report', from: reportOrigin };
     var seq = ++reqSeq;
     var month = st.month;
     var previous = cached('summaryCache:' + month);
@@ -1054,8 +1057,10 @@
 
   function leaveReport() {
     if (route.name !== 'report') return;
+    var from = route.from || reportOrigin;
     root.Tg.haptic('light');
-    openSummary();
+    if (from === 'tx') openTx();
+    else openSummary();
   }
 
   // Траты выбранного дня из графика отчёта: операции уже в кэше месяца.
