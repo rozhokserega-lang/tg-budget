@@ -584,6 +584,9 @@ test('monthly report breaks income and spending down by member', () => {
   const html = ctx.Views.renderReport({
     income: 185129, expense: 143019.93, balance: 42109.07, split_mode: 'proportional', members,
   }, '2026-11');
+  assert.match(html, /report-hero/);
+  assert.match(html, /report-bar__fill--income/);
+  assert.match(html, /report-bar__fill--expense/);
   assert.match(html, /Отчёт за месяц/);
   assert.match(html, /data-action="report-back"/);
   assert.match(html, /Заработано/);
@@ -605,6 +608,28 @@ test('monthly report hides the shared split when expenses are not divided', () =
   assert.match(html, /Остаток/);
   assert.doesNotMatch(html, /Доля общих/);
   assert.doesNotMatch(html, /Взаиморасчёт/);
+  assert.doesNotMatch(html, /report-donut/);
+});
+
+test('monthly report draws the expense structure as a donut with the rest grouped', () => {
+  const ctx = setup();
+  const members = [{ id: 'm1', name: 'Аня', income: 1000, paid_shared: 600, personal: 0, share: 0, balance: 0 }];
+  const categories = [
+    { name: 'Жильё', fact: 60 },
+    { name: 'Продукты', fact: 50 },
+    { name: 'Транспорт', fact: 40 },
+    { name: 'Кафе', fact: 30 },
+    { name: 'Здоровье', fact: 20 },
+    { name: 'Одежда', fact: 15 },
+    { name: 'Коты', fact: 5 },
+  ];
+  const html = ctx.Views.renderReport({ income: 1000, expense: 220, balance: 780, split_mode: 'proportional', categories, members }, '2026-11');
+  assert.match(html, /report-donut/);
+  assert.match(html, /report-legend__row/);
+  assert.match(html, /Жильё/);
+  assert.match(html, /Другое/);
+  assert.match(html, /Структура расходов/);
+  assert.equal((html.match(/stroke-dasharray/g) || []).length, 6);
 });
 
 test('summary links couples to the monthly report', () => {
