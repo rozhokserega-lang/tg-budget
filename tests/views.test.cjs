@@ -611,6 +611,26 @@ test('monthly report hides the shared split when expenses are not divided', () =
   assert.doesNotMatch(html, /report-donut/);
 });
 
+test('monthly report charts expenses by day and marks the peak', () => {
+  const ctx = setup();
+  const members = [{ id: 'm1', name: 'Аня', income: 1000, paid_shared: 0, personal: 1000, share: 0, balance: 0 }];
+  const transactions = [
+    { occurred_on: '2026-11-02', amount: 100, categories: { kind: 'expense' } },
+    { occurred_on: '2026-11-15', amount: 600, categories: { kind: 'expense' } },
+    { occurred_on: '2026-11-15', amount: 300, categories: { kind: 'expense' } },
+    { occurred_on: '2026-11-20', amount: 50, categories: { kind: 'income' } },
+  ];
+  const html = ctx.Views.renderReport({
+    income: 1000, expense: 1000, balance: 0, split_mode: 'proportional', categories: [], members,
+  }, '2026-11', transactions);
+  assert.match(html, /report-days/);
+  assert.match(html, /report-day-bar--peak/);
+  assert.match(html, /Пик:/);
+  assert.match(html, /900/);
+  assert.match(html, /В среднем/);
+  assert.equal((html.match(/<rect class="report-day-bar/g) || []).length, 2);
+});
+
 test('monthly report draws the expense structure as a donut with the rest grouped', () => {
   const ctx = setup();
   const members = [{ id: 'm1', name: 'Аня', income: 1000, paid_shared: 600, personal: 0, share: 0, balance: 0 }];

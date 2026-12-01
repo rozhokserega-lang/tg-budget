@@ -122,6 +122,17 @@ body { background: var(--c-bg); }
 .report-dot--income { background: var(--c-income); }
 .report-dot--expense { background: var(--c-expense); }
 
+.report-days { padding: 14px 14px 10px; }
+.report-days__chart { display: block; width: 100%; height: auto; }
+.report-days__baseline { stroke: var(--c-border); stroke-width: 1; }
+.report-days__axis { display: flex; justify-content: space-between; margin-top: 2px; padding: 0 1px; color: var(--c-hint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.report-day-bar { fill: var(--c-expense); opacity: .4; transform-box: fill-box; transform-origin: bottom; animation: report-day-grow var(--dur-slow) var(--ease) both; }
+.report-day-bar--peak { opacity: 1; }
+@keyframes report-day-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.report-days__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: var(--c-hint); }
+.report-days__peak { display: inline-flex; align-items: center; gap: 6px; color: var(--c-text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .report-day-bar { animation: none; } }
+
 .report-member { padding: 6px 0 12px; border-bottom: 1px solid var(--c-border); }
 .report-member:last-child { padding-bottom: 2px; border-bottom: 0; }
 .report-member__head { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }

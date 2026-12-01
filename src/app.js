@@ -1028,18 +1028,27 @@
     var seq = ++reqSeq;
     var month = st.month;
     var previous = cached('summaryCache:' + month);
+    var lastPaint = null;
     function current() { return seq === reqSeq && route.name === 'report' && month === st.month; }
     function paint() {
       if (!current()) return;
       var summary = cached('summaryCache:' + month);
       if (!summary) return;
-      render(Views.renderReport(summary, month), true);
+      var rows = cached('txCache:' + month);
+      if (lastPaint && lastPaint[0] === summary && lastPaint[1] === rows) return;
+      lastPaint = [summary, rows];
+      render(Views.renderReport(summary, month, rows), true);
     }
     if (previous) paint(); else render(Views.skeletonSummary());
-    loadSummary(month, force).then(paint).catch(function (err) {
+    var summaryRequest = loadSummary(month, force);
+    var txRequest = loadTx(month, force);
+    summaryRequest.then(paint).catch(function (err) {
       if (!current() || err.code === 'stale_response') return;
       if (cached('summaryCache:' + month)) { paint(); toast(T('Не удалось обновить — показываем сохранённое')); }
       else fail(err);
+    });
+    txRequest.then(paint).catch(function (err) {
+      if (current() && err.code !== 'stale_response') toast(T('Не удалось обновить операции'));
     });
   }
 

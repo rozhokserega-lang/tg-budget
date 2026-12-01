@@ -693,7 +693,7 @@
 
   // Данные берём из ответа summary: отдельных запросов отчёту не нужно.
   // «Остаток» здесь личный: доход минус личные траты и доля общих.
-  function renderReport(s, month) {
+  function renderReport(s, month, transactions) {
     var st = State.get();
     s = s || { income: 0, expense: 0, balance: 0, members: [], split_mode: 'proportional' };
     month = month || st.month;
@@ -769,6 +769,68 @@
           e(T('Расходы')) + ' · ' + e(money(expense)) + '</span></div>') +
       '</div>';
 
+    // Столбики по дням месяца: видно, когда трат было больше всего.
+    function dailyExpenseChart(transactions, month) {
+      if (!Array.isArray(transactions) || !transactions.length) return '';
+      var ym = String(month || '').slice(0, 7);
+      var parts = ym.split('-');
+      var year = Number(parts[0]);
+      var monthNumber = Number(parts[1]);
+      if (!year || !monthNumber || monthNumber < 1 || monthNumber > 12) return '';
+      var days = new Date(year, monthNumber, 0).getDate();
+      var daily = [];
+      for (var i = 0; i < days; i++) daily.push(0);
+      transactions.forEach(function (t) {
+        var date = String(t.occurred_on || '').slice(0, 10);
+        if (date.slice(0, 7) !== ym) return;
+        var kind = t.categories && t.categories.kind;
+        if (kind !== 'expense') return;
+        var day = Number(date.slice(8, 10));
+        var amount = Number(t.amount);
+        if (day >= 1 && day <= days && isFinite(amount)) daily[day - 1] += Math.abs(amount);
+      });
+      var total = daily.reduce(function (sum, value) { return sum + value; }, 0);
+      if (total <= 0) return '';
+      var max = Math.max.apply(null, daily);
+      var peakDay = daily.indexOf(max) + 1;
+      var W = 360, H = 118, top = 8, baseline = 112;
+      var gap = 1.5;
+      var barW = (W - gap * (days - 1)) / days;
+      var bars = daily.map(function (value, index) {
+        if (value <= 0) return '';
+        var height = Math.max(1, (value / max) * (baseline - top));
+        var x = index * (barW + gap);
+        var y = baseline - height;
+        var date = ym + '-' + (index + 1 < 10 ? '0' : '') + (index + 1);
+        return '<rect class="report-day-bar' + (index + 1 === peakDay ? ' report-day-bar--peak' : '') +
+          '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + barW.toFixed(2) +
+          '" height="' + height.toFixed(2) + '" rx="1.5"><title>' +
+          e(Fmt.dayLabel(date) + ': ' + money(value)) + '</title></rect>';
+      }).join('');
+      var axis = '<div class="report-days__axis" aria-hidden="true">' +
+        [1, 10, 20, days].filter(function (day, index, list) {
+          return list.indexOf(day) === index;
+        }).map(function (day) { return '<span>' + day + '</span>'; }).join('') + '</div>';
+      var isCurrent = ym === Fmt.currentMonth();
+      var elapsed = isCurrent ? Math.min(days, Number(Fmt.todayIso().slice(8, 10)) || days) : days;
+      var average = elapsed > 0 ? Math.round(total / elapsed * 100) / 100 : 0;
+      var peakDate = Fmt.dayLabel(ym + '-' + (peakDay < 10 ? '0' : '') + peakDay);
+      var label = T('Расходы по дням: пик {date} — {amount}, в среднем {avg} в день', {
+        date: peakDate, amount: money(max), avg: money(average),
+      });
+      return '<div class="section"><div class="section__head"><span class="section__title">' +
+        e(T('Расходы по дням')) + '</span></div>' +
+        '<div class="card report-days">' +
+        '<svg class="report-days__chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + e(label) + '">' +
+        '<line class="report-days__baseline" x1="0" y1="' + baseline + '" x2="' + W + '" y2="' + baseline + '"></line>' +
+        bars + '</svg>' + axis +
+        '<div class="report-days__meta">' +
+        '<span class="report-days__peak"><i class="report-dot report-dot--expense"></i>' +
+        e(T('Пик: {date} · {amount}', { date: peakDate, amount: money(max) })) + '</span>' +
+        '<span>' + e(T('В среднем {amount} в день', { amount: money(average) })) + '</span>' +
+        '</div></div></div>';
+    }
+
     // Круговая диаграмма расходов: до пяти категорий и «Другое».
     function expenseChart() {
       var list = (Array.isArray(s.categories) ? s.categories : []).filter(function (c) {
@@ -835,6 +897,7 @@
       '<div class="card">' + (members.length
         ? members.map(memberCard).join('')
         : '<div class="empty">' + e(T('Нет данных за этот месяц')) + '</div>') + '</div></div>' +
+      dailyExpenseChart(transactions, month) +
       expenseChart() +
       partners +
       '<p class="small muted mt-16">' + e(T(splitMode === 'none'
