@@ -1058,6 +1058,16 @@
     openSummary();
   }
 
+  // Траты выбранного дня из графика отчёта: операции уже в кэше месяца.
+  function openDayExpenses(date) {
+    var rows = (cached('txCache:' + st.month) || []).filter(function (t) {
+      return String(t.occurred_on || '').slice(0, 10) === date &&
+        t.categories && t.categories.kind === 'expense';
+    });
+    root.Tg.haptic('light');
+    openSheet(Views.renderDayExpenses(date, rows));
+  }
+
   function selectMonthsMonth(month) {
     if (route.name !== 'months') return;
     var target = String(month || '');
@@ -3522,6 +3532,7 @@ document.addEventListener('click', function (ev) {
       case 'months-retry': openMonths(true); break;
       case 'open-report': root.Tg.haptic('light'); openReport(); break;
       case 'report-back': leaveReport(); break;
+      case 'report-day': openDayExpenses(actionBtn.getAttribute('data-date')); break;
       case 'go-tx': openTx(null); break;
       case 'go-tx-kind':
         root.Tg.haptic('light');

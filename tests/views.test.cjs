@@ -628,7 +628,29 @@ test('monthly report charts expenses by day and marks the peak', () => {
   assert.match(html, /Пик:/);
   assert.match(html, /900/);
   assert.match(html, /В среднем/);
+  assert.match(html, /data-action="report-day" data-date="2026-11-15"/);
   assert.equal((html.match(/<rect class="report-day-bar/g) || []).length, 2);
+});
+
+test('day expenses sheet lists the day records with notes and author', () => {
+  const ctx = setup();
+  ctx.State.get().member = { id: 'm1', name: 'Аня' };
+  const rows = [
+    { id: 't1', amount: 300, note: 'кофе', created_at: '2026-11-15T09:00:00Z', member_id: 'm1', categories: { name: 'Кафе', icon: '☕', kind: 'expense' } },
+    { id: 't2', amount: 600, note: '', created_at: '2026-11-15T10:00:00Z', member_id: 'm2', members: { name: 'Игорь' }, categories: { name: 'Продукты', icon: '🛒', kind: 'expense' } },
+  ];
+  const html = ctx.Views.renderDayExpenses('2026-11-15', rows);
+  assert.match(html, /sheet__title/);
+  assert.match(html, /15 ноября/);
+  assert.match(html, /Кафе/);
+  assert.match(html, /Продукты/);
+  assert.match(html, /кофе/);
+  assert.match(html, /Игорь/);
+  assert.match(html, /900/);
+  assert.match(html, /data-sheet-close/);
+
+  const empty = ctx.Views.renderDayExpenses('2026-11-15', []);
+  assert.match(empty, /Записей нет/);
 });
 
 test('monthly report draws the expense structure as a donut with the rest grouped', () => {

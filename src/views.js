@@ -802,10 +802,14 @@
         var x = index * (barW + gap);
         var y = baseline - height;
         var date = ym + '-' + (index + 1 < 10 ? '0' : '') + (index + 1);
-        return '<rect class="report-day-bar' + (index + 1 === peakDay ? ' report-day-bar--peak' : '') +
+        var label = Fmt.dayLabel(date) + ': ' + money(value);
+        return '<g class="report-day" data-action="report-day" data-date="' + date +
+          '" role="button" aria-label="' + e(label) + '">' +
+          '<rect class="report-day__hit" x="' + x.toFixed(2) + '" y="' + top + '" width="' + barW.toFixed(2) +
+          '" height="' + (baseline - top) + '"></rect>' +
+          '<rect class="report-day-bar' + (index + 1 === peakDay ? ' report-day-bar--peak' : '') +
           '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + barW.toFixed(2) +
-          '" height="' + height.toFixed(2) + '" rx="1.5"><title>' +
-          e(Fmt.dayLabel(date) + ': ' + money(value)) + '</title></rect>';
+          '" height="' + height.toFixed(2) + '" rx="1.5"><title>' + e(label) + '</title></rect></g>';
       }).join('');
       var axis = '<div class="report-days__axis" aria-hidden="true">' +
         [1, 10, 20, days].filter(function (day, index, list) {
@@ -903,6 +907,34 @@
       '<p class="small muted mt-16">' + e(T(splitMode === 'none'
         ? 'Личные траты считаются на том, кто платил. Общие расходы не делятся между партнёрами.'
         : 'Личные траты считаются на том, кто платил. Общие делятся по доходу или поровну. «Остаток» — доход минус личные траты и доля общих.')) + '</p>';
+  }
+
+  // Список трат одного дня для листа, открытого по столбику графика.
+  function renderDayExpenses(date, rows) {
+    rows = Array.isArray(rows) ? rows.slice() : [];
+    rows.sort(function (a, b) {
+      return String(a.created_at || '').localeCompare(String(b.created_at || '')) ||
+        String(a.id || '').localeCompare(String(b.id || ''));
+    });
+    var me = State.get().member;
+    var total = rows.reduce(function (sum, t) { return sum + (Number(t.amount) || 0); }, 0);
+    var list = rows.map(function (t) {
+      var c = t.categories || {};
+      var meta = [];
+      if (t.note) meta.push(e(t.note));
+      if (me && t.member_id !== me.id && t.members && t.members.name) meta.push(e(t.members.name));
+      return '<div class="day-expense">' +
+        '<span class="cat__icon">' + categoryIcon(c) + '</span>' +
+        '<div class="day-expense__body">' +
+        '<div class="day-expense__name">' + e(c.name || T('Без категории')) + '</div>' +
+        (meta.length ? '<div class="day-expense__note">' + meta.join(' · ') + '</div>' : '') +
+        '</div>' +
+        '<span class="amount amount--neg">−' + e(money(t.amount)) + '</span></div>';
+    }).join('');
+    return '<div class="sheet__title">' + e(Fmt.dayLabel(date)) + '</div>' +
+      '<p class="small muted">' + e(P('records', rows.length)) + ' · ' + e(money(total)) + '</p>' +
+      '<div class="day-expenses">' + (list || '<div class="empty">' + e(T('Записей нет')) + '</div>') + '</div>' +
+      '<button type="button" class="btn btn--full mt-16" data-sheet-close>' + e(T('Закрыть')) + '</button>';
   }
 
   // --- Траты ---
@@ -1924,6 +1956,7 @@
     categoryTxList: categoryTxList,
     renderSummary: renderSummary,
     renderReport: renderReport,
+    renderDayExpenses: renderDayExpenses,
     renderMonths: renderMonths,
     renderQuickActions: renderQuickActions,
     renderExportSheet: renderExportSheet,
