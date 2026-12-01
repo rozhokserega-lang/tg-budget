@@ -107,6 +107,16 @@ body { background: var(--c-bg); }
 .months-total__label { font-size: 11px; color: var(--c-hint); }
 .months-total__value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .months-total__hint { margin: 0; font-size: 13px; color: var(--c-hint); }
+
+/* --- Отчёт за месяц --- */
+.report-member { padding: 6px 0 12px; border-bottom: 1px solid var(--c-border); }
+.report-member:last-child { padding-bottom: 2px; border-bottom: 0; }
+.report-member__head { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.report-member__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.report-member__rows { display: grid; gap: 5px; }
+.report-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.report-row--sub { padding-left: 12px; font-size: 13px; color: var(--c-hint); }
+.report-row--total { margin-top: 3px; padding-top: 8px; border-top: 1px dashed var(--c-border); font-weight: 600; }
 .months-list { padding: 0 14px; }
 .month-row {
   display: flex;

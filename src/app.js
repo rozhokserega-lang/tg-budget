@@ -437,6 +437,7 @@
     if (route.name === 'add') return root.Tg.backButton(goHome);
     // Общая сводка — подэкран сводки или финансов: «Назад» возвращает туда же.
     if (route.name === 'months') return root.Tg.backButton(leaveMonths);
+    if (route.name === 'report') return root.Tg.backButton(leaveReport);
     // Лимиты — подэкран настроек: «Назад» возвращает к ним.
     if (route.name === 'limits') return root.Tg.backButton(function () { openSettings('budget'); });
     if (route.name === 'settings' && route.section) return root.Tg.backButton(function () { openSettings(); });
@@ -545,6 +546,7 @@
     // «Добавить» — не место, а действие: подсвечиваем вкладку, с которой пришли.
     var active = route.name === 'add' ? 'summary'
       : route.name === 'months' ? (route.from === 'tx' ? 'tx' : 'summary')
+      : route.name === 'report' ? 'summary'
       : (route.name === 'payments' || route.name === 'reminders' || route.name === 'tasks' || route.name === 'leisure' || route.name === 'module-placeholder') ? 'plans'
       : route.name === 'limits' ? 'settings'
       : route.name;
@@ -949,6 +951,7 @@
     expandedCat = null;
     root.Tg.haptic('light');
     if (route.name === 'tx') openTx();
+    else if (route.name === 'report') openReport();
     else openSummary();
   }
 
@@ -966,7 +969,7 @@
   // Сводки за выбранный период грузятся параллельно и кэшируются по месяцу:
   // повторное открытие или смена периода не создаёт лишних запросов.
   function openMonths(force) {
-    var from = route.name === 'months' ? route.from : route.name === 'tx' ? 'tx' : 'summary';
+    var from = route.name === 'months' ? route.from : route.name === 'tx' ? 'tx' : route.name === 'report' ? 'report' : 'summary';
     route = { name: 'months', from: from };
     var seq = ++reqSeq;
     var months = monthsForPeriod(monthsPeriod);
@@ -1013,7 +1016,37 @@
     var from = route.from;
     root.Tg.haptic('light');
     if (from === 'tx') openTx();
+    else if (from === 'report') openReport();
     else openSummary();
+  }
+
+  // Отчёт за месяц: использует уже загруженную сводку месяца, поэтому
+  // открывается мгновенно и не делает отдельного запроса при возврате.
+  function openReport(force) {
+    if (!st.member) return goHome();
+    route = { name: 'report' };
+    var seq = ++reqSeq;
+    var month = st.month;
+    var previous = cached('summaryCache:' + month);
+    function current() { return seq === reqSeq && route.name === 'report' && month === st.month; }
+    function paint() {
+      if (!current()) return;
+      var summary = cached('summaryCache:' + month);
+      if (!summary) return;
+      render(Views.renderReport(summary, month), true);
+    }
+    if (previous) paint(); else render(Views.skeletonSummary());
+    loadSummary(month, force).then(paint).catch(function (err) {
+      if (!current() || err.code === 'stale_response') return;
+      if (cached('summaryCache:' + month)) { paint(); toast(T('Не удалось обновить — показываем сохранённое')); }
+      else fail(err);
+    });
+  }
+
+  function leaveReport() {
+    if (route.name !== 'report') return;
+    root.Tg.haptic('light');
+    openSummary();
   }
 
   function selectMonthsMonth(month) {
@@ -3478,6 +3511,8 @@ document.addEventListener('click', function (ev) {
       case 'months-select': selectMonthsMonth(actionBtn.getAttribute('data-month')); break;
       case 'months-back': leaveMonths(); break;
       case 'months-retry': openMonths(true); break;
+      case 'open-report': root.Tg.haptic('light'); openReport(); break;
+      case 'report-back': leaveReport(); break;
       case 'go-tx': openTx(null); break;
       case 'go-tx-kind':
         root.Tg.haptic('light');

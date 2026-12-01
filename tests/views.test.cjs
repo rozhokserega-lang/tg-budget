@@ -573,3 +573,44 @@ test('appearance offers system, light and dark theme choices', () => {
   assert.match(html, /<option value="dark" selected>Тёмная<\/option>/);
 
 });
+
+test('monthly report breaks income and spending down by member', () => {
+  const ctx = setup();
+  ctx.State.get().member = { id: 'm1', name: 'Маша' };
+  const members = [
+    { id: 'm1', name: 'Маша', income: 48137, paid_shared: 55140.85, personal: 29775, share: 18237.93, balance: 36902.92 },
+    { id: 'm2', name: 'Сергей', income: 136992, paid_shared: 15000, personal: 43104.08, share: 51902.92, balance: -36902.92 },
+  ];
+  const html = ctx.Views.renderReport({
+    income: 185129, expense: 143019.93, balance: 42109.07, split_mode: 'proportional', members,
+  }, '2026-11');
+  assert.match(html, /Отчёт за месяц/);
+  assert.match(html, /data-action="report-back"/);
+  assert.match(html, /Заработано/);
+  assert.match(html, /Потрачено/);
+  assert.match(html, /Доля общих/);
+  assert.match(html, /Взаиморасчёт/);
+  assert.match(html, /Маша · вы/);
+  assert.match(html, /Сергей/);
+  assert.match(html, /48[\s\u00a0]*137/);
+  assert.match(html, /84[\s\u00a0]*915/);
+  assert.match(html, /вернуть/);
+  assert.match(html, /должен/);
+});
+
+test('monthly report hides the shared split when expenses are not divided', () => {
+  const ctx = setup();
+  const members = [{ id: 'm1', name: 'Аня', income: 200, paid_shared: 100, personal: 50, share: 0, balance: 0 }];
+  const html = ctx.Views.renderReport({ income: 200, expense: 150, balance: 50, split_mode: 'none', members }, '2026-09');
+  assert.match(html, /Остаток/);
+  assert.doesNotMatch(html, /Доля общих/);
+  assert.doesNotMatch(html, /Взаиморасчёт/);
+});
+
+test('summary links couples to the monthly report', () => {
+  const ctx = setup();
+  const members = [{ id: 'm1', name: 'Аня', paid_shared: 100, share: 50, balance: 50 }];
+  const html = ctx.Views.renderSummary({ income: 100, expense: 100, balance: 0, split_mode: 'proportional', categories: [], members }, null, null, [], 'list');
+  assert.match(html, /data-action="open-report"/);
+  assert.match(html, />Отчёт</);
+});

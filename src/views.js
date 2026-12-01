@@ -565,7 +565,8 @@
       '" aria-label="' + e(viewLabel) + '" aria-pressed="' + (viewMode === 'list') + '" title="' + e(viewLabel) + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + viewIcon + '</svg></button></div></div>' +
       sortControls + '<div class="card categories--' + viewMode + '">' + cats + '</div>' + emptyControl + '</div>';
-    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span></div>' + partners + '</div>' : '';
+    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span>' +
+      '<button type="button" class="section__action" data-action="open-report">' + e(T('Отчёт')) + '</button></div>' + partners + '</div>' : '';
     var blockMap = {
       balance: heroBlock,
       categories: categoriesBlock,
@@ -686,6 +687,86 @@
         return monthSummaryRow(ym, entries[ym], ym === st.month);
       }).join('') + '</div></div>' +
       '<p class="small muted mt-16">' + e(T('Нажмите на месяц, чтобы открыть его сводку.')) + '</p>';
+  }
+
+  // --- Отчёт за месяц ---
+
+  // Данные берём из ответа summary: отдельных запросов отчёту не нужно.
+  // «Остаток» здесь личный: доход минус личные траты и доля общих.
+  function renderReport(s, month) {
+    var st = State.get();
+    s = s || { income: 0, expense: 0, balance: 0, members: [], split_mode: 'proportional' };
+    month = month || st.month;
+    var members = Array.isArray(s.members) ? s.members : [];
+    var splitMode = s.split_mode || 'proportional';
+    var solo = members.length < 2;
+    var income = Number(s.income) || 0;
+    var expense = Number(s.expense) || 0;
+    var balance = Number(s.balance);
+    if (!isFinite(balance)) balance = income - expense;
+
+    function reportRow(label, value, valueCls, rowCls) {
+      return '<div class="report-row' + (rowCls ? ' ' + rowCls : '') + '">' +
+        '<span>' + e(label) + '</span>' +
+        '<span class="' + (valueCls || '') + '">' + e(value) + '</span></div>';
+    }
+
+    function memberCard(m) {
+      var mIncome = Number(m.income) || 0;
+      var paidShared = Number(m.paid_shared) || 0;
+      var personal = Number(m.personal) || 0;
+      var paid = paidShared + personal;
+      var share = Number(m.share) || 0;
+      var left = mIncome - personal - share;
+      var isMe = st.member && m.id === st.member.id;
+      var rows = reportRow(T('Заработано'), '+' + money(mIncome), 'amount--pos') +
+        reportRow(T('Потрачено'), '−' + money(paid), 'amount--neg') +
+        reportRow(T('общие'), money(paidShared), 'muted', 'report-row--sub') +
+        reportRow(T('личные'), money(personal), 'muted', 'report-row--sub') +
+        (splitMode === 'none' ? '' : reportRow(T('Доля общих'), money(share))) +
+        reportRow(T('Остаток'), money(left), left < 0 ? 'amount--neg' : '', 'report-row--total');
+      return '<div class="report-member">' +
+        '<div class="report-member__head">' +
+        '<span class="avatar">' + initLetter(m.name) + '</span>' +
+        '<span class="report-member__name">' + e(m.name) + (isMe ? e(T(' · вы')) : '') + '</span>' +
+        '</div>' +
+        '<div class="report-member__rows">' + rows + '</div></div>';
+    }
+
+    var totals = '<div class="card months-total"><div class="months-total__grid">' +
+      '<div class="months-total__cell"><span class="months-total__label">' + e(T('Доходы')) + '</span>' +
+      '<span class="months-total__value amount--pos">+' + e(money(income)) + '</span></div>' +
+      '<div class="months-total__cell"><span class="months-total__label">' + e(T('Расходы')) + '</span>' +
+      '<span class="months-total__value amount--neg">−' + e(money(expense)) + '</span></div>' +
+      '<div class="months-total__cell"><span class="months-total__label">' + e(T('Остаток')) + '</span>' +
+      '<span class="months-total__value' + (balance < 0 ? ' amount--neg' : '') + '">' + e(money(balance)) + '</span></div>' +
+      '</div></div>';
+
+    var partners = '';
+    if (!solo && splitMode !== 'none') {
+      var owing = members.filter(function (m) { return Math.abs(Number(m.balance) || 0) >= 1; });
+      partners = '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Взаиморасчёт')) + '</span></div>' +
+        '<div class="card">' + (owing.length
+          ? owing.map(partnerRow).join('')
+          : '<span class="amount muted">' + e(T('в расчёте')) + '</span>') + '</div></div>';
+    }
+
+    return '<div class="profile-detail__heading">' +
+      '<button type="button" class="profile-back" data-action="report-back" aria-label="' + e(T('Назад')) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>' +
+      '<h1>' + e(T('Отчёт за месяц')) + '</h1></div>' +
+      monthNav(month) +
+      totals +
+      (solo || splitMode === 'none' ? '' :
+        '<p class="small muted mt-8">' + e(T('Как делим: {mode}', { mode: T(State.splitModeLabel(splitMode)) })) + '</p>') +
+      '<div class="section"><div class="section__head"><span class="section__title">' + e(T('По участникам')) + '</span></div>' +
+      '<div class="card">' + (members.length
+        ? members.map(memberCard).join('')
+        : '<div class="empty">' + e(T('Нет данных за этот месяц')) + '</div>') + '</div></div>' +
+      partners +
+      '<p class="small muted mt-16">' + e(T(splitMode === 'none'
+        ? 'Личные траты считаются на том, кто платил. Общие расходы не делятся между партнёрами.'
+        : 'Личные траты считаются на том, кто платил. Общие делятся по доходу или поровну. «Остаток» — доход минус личные траты и доля общих.')) + '</p>';
   }
 
   // --- Траты ---
@@ -1706,6 +1787,7 @@
     skeletonList: skeletonList,
     categoryTxList: categoryTxList,
     renderSummary: renderSummary,
+    renderReport: renderReport,
     renderMonths: renderMonths,
     renderQuickActions: renderQuickActions,
     renderExportSheet: renderExportSheet,
