@@ -109,6 +109,10 @@ body { background: var(--c-bg); }
 .months-total__hint { margin: 0; font-size: 13px; color: var(--c-hint); }
 
 /* --- Отчёт за месяц --- */
+.report-entry { display: flex; justify-content: flex-end; margin: -4px 0 12px; }
+.report-entry__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--c-accent) 10%, transparent); color: var(--c-accent); font: inherit; font-size: 13px; font-weight: 600; }
+.report-entry__btn svg { width: 16px; height: 16px; flex: none; }
+.report-entry__btn:active { background: color-mix(in srgb, var(--c-accent) 18%, transparent); }
 .report-hero { display: grid; gap: 10px; padding: 16px; }
 .report-hero__label { font-size: 13px; color: var(--c-hint); }
 .report-hero__value { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

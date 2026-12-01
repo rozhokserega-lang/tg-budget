@@ -72,6 +72,16 @@
     );
   }
 
+  // Заметная точка входа в отчёт: месяц и отчёт всегда сверху, независимо
+  // от того, есть ли блок «Между партнёрами» (соло или режим «не делим»).
+  function reportEntry() {
+    return '<div class="report-entry">' +
+      '<button type="button" class="report-entry__btn" data-action="open-report">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M5 20v-9M12 20V5M19 20v-6"/></svg>' +
+      '<span>' + e(T('Отчёт за месяц')) + '</span></button></div>';
+  }
+
   function skeletonSummary() {
     return (
       '<div class="skeleton skeleton--hero"></div>' +
@@ -565,8 +575,7 @@
       '" aria-label="' + e(viewLabel) + '" aria-pressed="' + (viewMode === 'list') + '" title="' + e(viewLabel) + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + viewIcon + '</svg></button></div></div>' +
       sortControls + '<div class="card categories--' + viewMode + '">' + cats + '</div>' + emptyControl + '</div>';
-    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span>' +
-      '<button type="button" class="section__action" data-action="open-report">' + e(T('Отчёт')) + '</button></div>' + partners + '</div>' : '';
+    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span></div>' + partners + '</div>' : '';
     var blockMap = {
       balance: heroBlock,
       categories: categoriesBlock,
@@ -608,7 +617,7 @@
       var content = blockMap[id] || '';
       return edit ? editBlock(id, content, index) : content;
     }).join('');
-    return dueBanner(plans) + monthNav(st.month) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>');
+    return dueBanner(plans) + monthNav(st.month) + (edit ? '' : reportEntry()) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>');
 
   }
 
@@ -1118,7 +1127,7 @@
     var st = State.get();
     var pending = (root.Queue && Queue.size()) ? '<div class="sync-note">' + e(T('Изменения отправятся, когда появится связь')) + '</div>' : '';
     return '<div class="finance-page">' +
-      monthNav(st.month) + pending + financeOverview(all, filter, chartMode) +
+      monthNav(st.month) + reportEntry() + pending + financeOverview(all, filter, chartMode) +
       '<div class="finance-ledger">' + txControls(all, filter) +
       '<h2 class="finance-history-title">' + e(T('История')) + '</h2>' +
       '<div id="tx-results">' + txResults(all, filter, dayLimit) + '</div></div></div>';

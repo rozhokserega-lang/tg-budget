@@ -441,6 +441,7 @@ test('none split hides the partner settlement entirely', () => {
   assert.doesNotMatch(html, /class="partner"/);
   assert.doesNotMatch(html, /Как делим:/);
   assert.match(html, /Остаток за месяц/);
+  assert.match(html, /data-action="open-report"/);
 });
 
 test('month title opens the overall monthly summary', () => {
@@ -611,6 +612,13 @@ test('monthly report hides the shared split when expenses are not divided', () =
   assert.doesNotMatch(html, /report-donut/);
 });
 
+test('finance screen also links to the monthly report', () => {
+  const ctx = setup();
+  const html = ctx.Views.renderTxList([], {}, 'expense', 3);
+  assert.match(html, /data-action="open-report"/);
+  assert.match(html, /Отчёт за месяц/);
+});
+
 test('monthly report charts expenses by day and marks the peak', () => {
   const ctx = setup();
   const members = [{ id: 'm1', name: 'Аня', income: 1000, paid_shared: 0, personal: 1000, share: 0, balance: 0 }];
@@ -679,5 +687,5 @@ test('summary links couples to the monthly report', () => {
   const members = [{ id: 'm1', name: 'Аня', paid_shared: 100, share: 50, balance: 50 }];
   const html = ctx.Views.renderSummary({ income: 100, expense: 100, balance: 0, split_mode: 'proportional', categories: [], members }, null, null, [], 'list');
   assert.match(html, /data-action="open-report"/);
-  assert.match(html, />Отчёт</);
+  assert.match(html, /Отчёт за месяц/);
 });
