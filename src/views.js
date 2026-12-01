@@ -565,7 +565,8 @@
       '" aria-label="' + e(viewLabel) + '" aria-pressed="' + (viewMode === 'list') + '" title="' + e(viewLabel) + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + viewIcon + '</svg></button></div></div>' +
       sortControls + '<div class="card categories--' + viewMode + '">' + cats + '</div>' + emptyControl + '</div>';
-    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span></div>' + partners + '</div>' : '';
+    var partnersBlock = partners ? '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Между партнёрами')) + '</span>' +
+      '<button type="button" class="section__action" data-action="open-report">' + e(T('Отчёт')) + '</button></div>' + partners + '</div>' : '';
     var blockMap = {
       balance: heroBlock,
       categories: categoriesBlock,
@@ -686,6 +687,254 @@
         return monthSummaryRow(ym, entries[ym], ym === st.month);
       }).join('') + '</div></div>' +
       '<p class="small muted mt-16">' + e(T('Нажмите на месяц, чтобы открыть его сводку.')) + '</p>';
+  }
+
+  // --- Отчёт за месяц ---
+
+  // Данные берём из ответа summary: отдельных запросов отчёту не нужно.
+  // «Остаток» здесь личный: доход минус личные траты и доля общих.
+  function renderReport(s, month, transactions) {
+    var st = State.get();
+    s = s || { income: 0, expense: 0, balance: 0, members: [], split_mode: 'proportional' };
+    month = month || st.month;
+    var members = Array.isArray(s.members) ? s.members : [];
+    var splitMode = s.split_mode || 'proportional';
+    var solo = members.length < 2;
+    var income = Number(s.income) || 0;
+    var expense = Number(s.expense) || 0;
+    var balance = Number(s.balance);
+    if (!isFinite(balance)) balance = income - expense;
+
+    function reportRow(label, value, valueCls, rowCls) {
+      return '<div class="report-row' + (rowCls ? ' ' + rowCls : '') + '">' +
+        '<span>' + e(label) + '</span>' +
+        '<span class="' + (valueCls || '') + '">' + e(value) + '</span></div>';
+    }
+
+    function reportBar(label, value, max, kind, display) {
+      var width = max > 0 && value > 0 ? Math.max(2, Math.round(value / max * 100)) : 0;
+      return '<div class="report-bar">' +
+        '<div class="report-bar__head"><span>' + e(label) + '</span>' +
+        '<span class="' + (kind === 'income' ? 'amount--pos' : 'amount--neg') + '">' + e(display) + '</span></div>' +
+        '<div class="report-bar__track"><span class="report-bar__fill report-bar__fill--' + kind +
+        '" style="width:' + width + '%"></span></div></div>';
+    }
+
+    var maxFlow = 0;
+    members.forEach(function (m) {
+      maxFlow = Math.max(maxFlow, Number(m.income) || 0,
+        (Number(m.paid_shared) || 0) + (Number(m.personal) || 0));
+    });
+
+    function memberCard(m) {
+      var mIncome = Number(m.income) || 0;
+      var paidShared = Number(m.paid_shared) || 0;
+      var personal = Number(m.personal) || 0;
+      var paid = paidShared + personal;
+      var share = Number(m.share) || 0;
+      var left = mIncome - personal - share;
+      var isMe = st.member && m.id === st.member.id;
+      var bars = reportBar(T('Заработано'), mIncome, maxFlow, 'income', '+' + money(mIncome)) +
+        reportBar(T('Потрачено'), paid, maxFlow, 'expense', '−' + money(paid));
+      var details = reportRow(T('общие'), money(paidShared), 'muted', 'report-row--sub') +
+        reportRow(T('личные'), money(personal), 'muted', 'report-row--sub') +
+        (splitMode === 'none' ? '' : reportRow(T('Доля общих'), money(share))) +
+        reportRow(T('Остаток'), money(left), left < 0 ? 'amount--neg' : '', 'report-row--total');
+      return '<div class="report-member">' +
+        '<div class="report-member__head">' +
+        '<span class="avatar">' + initLetter(m.name) + '</span>' +
+        '<span class="report-member__name">' + e(m.name) + (isMe ? e(T(' · вы')) : '') + '</span>' +
+        '</div>' +
+        '<div class="report-member__bars">' + bars + '</div>' +
+        '<div class="report-member__rows">' + details + '</div></div>';
+    }
+
+    var spentPct = income > 0 ? Math.round(expense / income * 100) : 0;
+    var spentWidth = Math.max(0, Math.min(100, spentPct));
+    var leftPct = Math.max(0, 100 - spentWidth);
+    var hero = '<div class="card report-hero">' +
+      '<span class="report-hero__label">' + e(T('Остаток за месяц')) + '</span>' +
+      '<div class="report-hero__value' + (balance < 0 ? ' amount--neg' : '') + '">' + e(money(balance)) + '</div>' +
+      (income > 0
+        ? '<div class="report-hero__split" role="img" aria-label="' +
+            e(T('Из дохода потрачено {pct}%, осталось {left}%', { pct: spentPct, left: leftPct })) + '">' +
+            '<span class="report-hero__part report-hero__part--spent" style="width:' + spentWidth + '%"></span>' +
+            '<span class="report-hero__part report-hero__part--left" style="width:' + leftPct + '%"></span></div>' +
+          '<div class="report-hero__legend">' +
+            '<span><i class="report-dot report-dot--expense"></i>' +
+            e(T('Потрачено {pct}% · {amount}', { pct: spentPct, amount: money(expense) })) + '</span>' +
+            '<span><i class="report-dot report-dot--income"></i>' +
+            e(T('Остаток {pct}% · {amount}', { pct: leftPct, amount: money(balance) })) + '</span></div>'
+        : '<div class="report-hero__legend"><span><i class="report-dot report-dot--expense"></i>' +
+          e(T('Расходы')) + ' · ' + e(money(expense)) + '</span></div>') +
+      '</div>';
+
+    // Столбики по дням месяца: видно, когда трат было больше всего.
+    function dailyExpenseChart(transactions, month) {
+      if (!Array.isArray(transactions) || !transactions.length) return '';
+      var ym = String(month || '').slice(0, 7);
+      var parts = ym.split('-');
+      var year = Number(parts[0]);
+      var monthNumber = Number(parts[1]);
+      if (!year || !monthNumber || monthNumber < 1 || monthNumber > 12) return '';
+      var days = new Date(year, monthNumber, 0).getDate();
+      var daily = [];
+      for (var i = 0; i < days; i++) daily.push(0);
+      transactions.forEach(function (t) {
+        var date = String(t.occurred_on || '').slice(0, 10);
+        if (date.slice(0, 7) !== ym) return;
+        var kind = t.categories && t.categories.kind;
+        if (kind !== 'expense') return;
+        var day = Number(date.slice(8, 10));
+        var amount = Number(t.amount);
+        if (day >= 1 && day <= days && isFinite(amount)) daily[day - 1] += Math.abs(amount);
+      });
+      var total = daily.reduce(function (sum, value) { return sum + value; }, 0);
+      if (total <= 0) return '';
+      var max = Math.max.apply(null, daily);
+      var peakDay = daily.indexOf(max) + 1;
+      var W = 360, H = 118, top = 8, baseline = 112;
+      var gap = 1.5;
+      var barW = (W - gap * (days - 1)) / days;
+      var bars = daily.map(function (value, index) {
+        if (value <= 0) return '';
+        var height = Math.max(1, (value / max) * (baseline - top));
+        var x = index * (barW + gap);
+        var y = baseline - height;
+        var date = ym + '-' + (index + 1 < 10 ? '0' : '') + (index + 1);
+        var label = Fmt.dayLabel(date) + ': ' + money(value);
+        return '<g class="report-day" data-action="report-day" data-date="' + date +
+          '" role="button" aria-label="' + e(label) + '">' +
+          '<rect class="report-day__hit" x="' + x.toFixed(2) + '" y="' + top + '" width="' + barW.toFixed(2) +
+          '" height="' + (baseline - top) + '"></rect>' +
+          '<rect class="report-day-bar' + (index + 1 === peakDay ? ' report-day-bar--peak' : '') +
+          '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + barW.toFixed(2) +
+          '" height="' + height.toFixed(2) + '" rx="1.5"><title>' + e(label) + '</title></rect></g>';
+      }).join('');
+      var axis = '<div class="report-days__axis" aria-hidden="true">' +
+        [1, 10, 20, days].filter(function (day, index, list) {
+          return list.indexOf(day) === index;
+        }).map(function (day) { return '<span>' + day + '</span>'; }).join('') + '</div>';
+      var isCurrent = ym === Fmt.currentMonth();
+      var elapsed = isCurrent ? Math.min(days, Number(Fmt.todayIso().slice(8, 10)) || days) : days;
+      var average = elapsed > 0 ? Math.round(total / elapsed * 100) / 100 : 0;
+      var peakDate = Fmt.dayLabel(ym + '-' + (peakDay < 10 ? '0' : '') + peakDay);
+      var label = T('Расходы по дням: пик {date} — {amount}, в среднем {avg} в день', {
+        date: peakDate, amount: money(max), avg: money(average),
+      });
+      return '<div class="section"><div class="section__head"><span class="section__title">' +
+        e(T('Расходы по дням')) + '</span></div>' +
+        '<div class="card report-days">' +
+        '<svg class="report-days__chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + e(label) + '">' +
+        '<line class="report-days__baseline" x1="0" y1="' + baseline + '" x2="' + W + '" y2="' + baseline + '"></line>' +
+        bars + '</svg>' + axis +
+        '<div class="report-days__meta">' +
+        '<span class="report-days__peak"><i class="report-dot report-dot--expense"></i>' +
+        e(T('Пик: {date} · {amount}', { date: peakDate, amount: money(max) })) + '</span>' +
+        '<span>' + e(T('В среднем {amount} в день', { amount: money(average) })) + '</span>' +
+        '</div></div></div>';
+    }
+
+    // Круговая диаграмма расходов: до пяти категорий и «Другое».
+    function expenseChart() {
+      var list = (Array.isArray(s.categories) ? s.categories : []).filter(function (c) {
+        return (Number(c.fact) || 0) > 0;
+      }).sort(function (a, b) { return (Number(b.fact) || 0) - (Number(a.fact) || 0); });
+      if (!list.length) return '';
+      var top = list.slice(0, 5);
+      var rest = list.slice(5).reduce(function (sum, c) { return sum + (Number(c.fact) || 0); }, 0);
+      if (rest > 0) top.push({ name: T('Другое'), fact: rest, other: true });
+      var total = top.reduce(function (sum, c) { return sum + (Number(c.fact) || 0); }, 0);
+      if (total <= 0) return '';
+      var offset = 0;
+      var segments = top.map(function (c, index) {
+        var pct = (Number(c.fact) || 0) / total * 100;
+        var color = c.other ? 'var(--c-hint)' : 'var(--seg-' + ((index % 6) + 1) + ')';
+        var circle = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + color +
+          '" stroke-width="5.6" pathLength="100" stroke-dasharray="' + pct.toFixed(2) + ' ' + (100 - pct).toFixed(2) +
+          '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 21 21)"></circle>';
+        offset += pct;
+        return circle;
+      }).join('');
+      var legend = top.map(function (c, index) {
+        var pct = Math.round((Number(c.fact) || 0) / total * 100);
+        var color = c.other ? 'var(--c-hint)' : 'var(--seg-' + ((index % 6) + 1) + ')';
+        return '<div class="report-legend__row">' +
+          '<span class="report-dot" style="background:' + color + '"></span>' +
+          '<span class="report-legend__name">' + e(c.name) + '</span>' +
+          '<span class="report-legend__pct">' + pct + '%</span>' +
+          '<span class="report-legend__amount">' + e(money(c.fact)) + '</span></div>';
+      }).join('');
+      var label = T('Структура расходов: {list}', {
+        list: top.map(function (c) { return c.name + ' ' + Math.round((Number(c.fact) || 0) / total * 100) + '%'; }).join(', '),
+      });
+      return '<div class="section"><div class="section__head"><span class="section__title">' +
+        e(T('Структура расходов')) + '</span></div>' +
+        '<div class="card report-expenses"><div class="report-donut">' +
+        '<div class="report-donut__chart" role="img" aria-label="' + e(label) + '">' +
+        '<svg viewBox="0 0 42 42" aria-hidden="true">' +
+        '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--c-border)" stroke-width="5.6"></circle>' +
+        segments + '</svg>' +
+        '<div class="report-donut__center"><span>' + e(T('Расходы')) + '</span>' +
+        '<strong>' + e(money(total)) + '</strong></div></div>' +
+        '<div class="report-legend">' + legend + '</div></div></div></div>';
+    }
+
+    var partners = '';
+    if (!solo && splitMode !== 'none') {
+      var owing = members.filter(function (m) { return Math.abs(Number(m.balance) || 0) >= 1; });
+      partners = '<div class="section"><div class="section__head"><span class="section__title">' + e(T('Взаиморасчёт')) + '</span></div>' +
+        '<div class="card">' + (owing.length
+          ? owing.map(partnerRow).join('')
+          : '<span class="amount muted">' + e(T('в расчёте')) + '</span>') + '</div></div>';
+    }
+
+    return '<div class="profile-detail__heading">' +
+      '<button type="button" class="profile-back" data-action="report-back" aria-label="' + e(T('Назад')) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>' +
+      '<h1>' + e(T('Отчёт за месяц')) + '</h1></div>' +
+      monthNav(month) +
+      hero +
+      (solo || splitMode === 'none' ? '' :
+        '<p class="small muted mt-8">' + e(T('Как делим: {mode}', { mode: T(State.splitModeLabel(splitMode)) })) + '</p>') +
+      '<div class="section"><div class="section__head"><span class="section__title">' + e(T('По участникам')) + '</span></div>' +
+      '<div class="card">' + (members.length
+        ? members.map(memberCard).join('')
+        : '<div class="empty">' + e(T('Нет данных за этот месяц')) + '</div>') + '</div></div>' +
+      dailyExpenseChart(transactions, month) +
+      expenseChart() +
+      partners +
+      '<p class="small muted mt-16">' + e(T(splitMode === 'none'
+        ? 'Личные траты считаются на том, кто платил. Общие расходы не делятся между партнёрами.'
+        : 'Личные траты считаются на том, кто платил. Общие делятся по доходу или поровну. «Остаток» — доход минус личные траты и доля общих.')) + '</p>';
+  }
+
+  // Список трат одного дня для листа, открытого по столбику графика.
+  function renderDayExpenses(date, rows) {
+    rows = Array.isArray(rows) ? rows.slice() : [];
+    rows.sort(function (a, b) {
+      return String(a.created_at || '').localeCompare(String(b.created_at || '')) ||
+        String(a.id || '').localeCompare(String(b.id || ''));
+    });
+    var me = State.get().member;
+    var total = rows.reduce(function (sum, t) { return sum + (Number(t.amount) || 0); }, 0);
+    var list = rows.map(function (t) {
+      var c = t.categories || {};
+      var meta = [];
+      if (t.note) meta.push(e(t.note));
+      if (me && t.member_id !== me.id && t.members && t.members.name) meta.push(e(t.members.name));
+      return '<div class="day-expense">' +
+        '<span class="cat__icon">' + categoryIcon(c) + '</span>' +
+        '<div class="day-expense__body">' +
+        '<div class="day-expense__name">' + e(c.name || T('Без категории')) + '</div>' +
+        (meta.length ? '<div class="day-expense__note">' + meta.join(' · ') + '</div>' : '') +
+        '</div>' +
+        '<span class="amount amount--neg">−' + e(money(t.amount)) + '</span></div>';
+    }).join('');
+    return '<div class="sheet__title">' + e(Fmt.dayLabel(date)) + '</div>' +
+      '<p class="small muted">' + e(P('records', rows.length)) + ' · ' + e(money(total)) + '</p>' +
+      '<div class="day-expenses">' + (list || '<div class="empty">' + e(T('Записей нет')) + '</div>') + '</div>' +
+      '<button type="button" class="btn btn--full mt-16" data-sheet-close>' + e(T('Закрыть')) + '</button>';
   }
 
   // --- Траты ---
@@ -1706,6 +1955,8 @@
     skeletonList: skeletonList,
     categoryTxList: categoryTxList,
     renderSummary: renderSummary,
+    renderReport: renderReport,
+    renderDayExpenses: renderDayExpenses,
     renderMonths: renderMonths,
     renderQuickActions: renderQuickActions,
     renderExportSheet: renderExportSheet,
