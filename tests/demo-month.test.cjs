@@ -163,11 +163,6 @@ test('equal split applies from the selected month onward and keeps past months',
   assert.equal((await env.DEMO_API.call('summary', { month: '2026-09' })).split_mode, 'proportional');
   assert.equal((await env.DEMO_API.call('summary', { month: '2026-11' })).split_mode, 'equal');
 
-  // me показывает режим текущего месяца.
-  const current = env.Fmt.currentMonth();
-  await env.DEMO_API.call('set_split_mode', { month: current, mode: 'equal' });
-  assert.equal((await env.DEMO_API.call('me')).member.households.month_split_mode, 'equal');
-
   // Более позднее изменение не переписывает прошлые месяцы.
   await env.DEMO_API.call('set_split_mode', { month: '2026-11', mode: 'none' });
   assert.equal((await env.DEMO_API.call('summary', { month: '2026-10' })).split_mode, 'equal');
@@ -189,6 +184,12 @@ test('equal split applies from the selected month onward and keeps past months',
     env.DEMO_API.call('set_split_mode', { month: 'nope', mode: 'equal' }),
     err => err.code === 'bad_month',
   );
+
+  // me показывает режим текущего месяца. Проверка идёт последней, чтобы настройка
+  // текущего месяца не зависела от календарной даты запуска теста.
+  const current = env.Fmt.currentMonth();
+  await env.DEMO_API.call('set_split_mode', { month: current, mode: 'equal' });
+  assert.equal((await env.DEMO_API.call('me')).member.households.month_split_mode, 'equal');
 });
 
 test('none split disables the partner settlement but keeps shared totals', async () => {
