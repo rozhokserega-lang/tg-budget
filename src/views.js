@@ -560,8 +560,14 @@
 
       (cover ? ' style="background-image:url(\'' + e(cover.file) + '\')"' : '') + '>' +
       balanceTrendSvg(transactions, st.month) +
-      '<button type="button" class="hero__link" data-action="go-tx">' + e(T('Финансы →')) + '</button>' +
+      '<div class="hero__top">' +
       '<div class="hero__label">' + e(T('Остаток за месяц')) + '</div>' +
+      '<div class="hero__links">' +
+      '<button type="button" class="hero__report" data-action="open-report" aria-label="' + e(T('Отчёт за месяц')) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-9M12 20V5M19 20v-6"/></svg>' +
+      '<span>' + e(T('Отчёт')) + '</span></button>' +
+      '<button type="button" class="hero__link" data-action="go-tx">' + e(T('Финансы →')) + '</button>' +
+      '</div></div>' +
       '<div class="hero__balance' + (balance < 0 ? ' hero__balance--negative' : '') + '">' + e(money(balance)) + '</div>' +
       '<div class="hero__row">' +
       '<button type="button" class="hero__item" data-action="go-add-kind" data-kind="income"><span class="hero__item-label"><svg class="hero__direction hero__direction--income" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>' + e(T('Доходы')) + '</span><span class="hero__item-value">+' + e(money(s.income)) + '</span></button>' +
@@ -617,7 +623,7 @@
       var content = blockMap[id] || '';
       return edit ? editBlock(id, content, index) : content;
     }).join('');
-    return dueBanner(plans) + monthNav(st.month) + (edit ? '' : reportEntry()) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>');
+    return dueBanner(plans) + monthNav(st.month) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>');
 
   }
 

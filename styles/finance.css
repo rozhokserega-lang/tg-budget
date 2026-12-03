@@ -303,6 +303,24 @@ body { background: var(--c-bg); }
   background: rgba(255,255,255,.1);
   backdrop-filter: blur(8px);
 }
+.hero__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.92);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.hero__report svg { width: 13px; height: 13px; flex: none; }
+.hero__report:active { background: rgba(255,255,255,.18); }
+.hero--cover--light .hero__report { color: #211832; background: rgba(255,255,255,.42); border-color: rgba(33,24,50,.1); }
 .hero--cover::before { opacity: .72; }
 /* Своё фото заполняет карточку без растяжения; затемнение держит текст читаемым. */
 .hero.hero--custom { background-size: cover; }
