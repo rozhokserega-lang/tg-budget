@@ -1848,6 +1848,19 @@
     openSheet(Views.renderCategoryForm(cat));
   }
 
+  // Правит категории в закэшированной сводке, чтобы изменения были видны
+  // сразу, не дожидаясь ответа сервера и отправки очереди.
+  function patchSummaryCategories(patch) {
+    var key = 'summaryCache:' + st.month;
+    var summary = cached(key);
+    if (!summary) return;
+    var list = Array.isArray(summary.categories) ? summary.categories.slice() : [];
+    var next = patch(list);
+    if (!Array.isArray(next)) return;
+    cached(key, Object.assign({}, summary, { categories: next }));
+    if (route.name === 'summary') renderSummaryFromCache();
+  }
+
   function submitCategory(formEl) {
     var scope = memberScope(st.member);
     var id = formEl.getAttribute('data-id') || undefined;
@@ -1857,42 +1870,47 @@
     var btn = formEl.querySelector('[type="submit"]');
     if (isNaN(plan) || plan < 0) return badInput(T('Проверьте лимит'), v.plan);
     if (!id && !v.name.value.trim()) return badInput(T('Введите название'), v.name);
+    var name = v.name.value;
+    var icon = v.icon.value || '🏷️';
     // Оптимистично: обновляем локальную копию и закрываем панель сразу.
     var categories = st.categories || [];
+    var localId = null;
     if (id) {
       categories = categories.map(function (c) {
-        return c.id === id ? Object.assign({}, c, { name: v.name.value || c.name, icon: v.icon.value || c.icon, plan_monthly: plan }) : c;
+        return c.id === id ? Object.assign({}, c, { name: name || c.name, icon: icon, plan_monthly: plan }) : c;
       });
     } else {
+      localId = 'local-' + Math.random().toString(36).slice(2);
       categories = categories.concat([{
-        id: 'local-' + Math.random().toString(36).slice(2),
+        id: localId,
         _local: true,
         kind: catKind,
-        name: v.name.value,
-        icon: v.icon.value || '🏷️',
+        name: name,
+        icon: icon,
         plan_monthly: plan,
         sort: 999,
       }]);
     }
     st.categories = categories;
-    clearCache();
+    // Сводку правим сразу, не дожидаясь очереди: категория видна на главной,
+    // даже если сохранение ещё летит на сервер.
+    if (id) {
+      patchSummaryCategories(function (list) {
+        return list.map(function (c) {
+          return c.id === id ? Object.assign({}, c, { name: name || c.name, icon: icon, plan: plan }) : c;
+        });
+      });
+    } else {
+      patchSummaryCategories(function (list) {
+        return list.concat([{ id: localId, name: name, icon: icon, plan: plan, fact: 0 }]);
+      });
+    }
     root.Tg.haptic('success');
     closeSheet();
     toast(id ? T('Лимит сохранён') : T('Категория добавлена'));
-    if (route.name === 'limits') openLimits();
-    else openSummary();
 
-    var payload = { id: id, kind: id ? undefined : catKind, name: v.name.value, icon: v.icon.value, plan_monthly: plan };
+    var payload = { id: id, kind: id ? undefined : catKind, name: name, icon: icon, plan_monthly: plan };
     var op = Queue.push('save_category', payload);
-    root.addEventListener('queue-sent', function onSent(ev) {
-      if (ev.detail.id !== op.id) return;
-      root.removeEventListener('queue-sent', onSent);
-      if (scope !== memberScope(st.member)) return;
-      clearCache();
-      st.categories = null;   // подтянем реальные id с сервера
-      if (route.name === 'limits') openLimits();
-      else if (route.name === 'summary') openSummary();
-    });
     root.addEventListener('queue-failed', function onFailed(ev) {
       if (ev.detail.op.id !== op.id) return;
       root.removeEventListener('queue-failed', onFailed);
@@ -1906,6 +1924,10 @@
       if (route.name === 'limits') openLimits();
       else if (route.name === 'summary') openSummary();
     });
+    // Очередь уже не пуста, поэтому openSummary покажет оптимистичную сводку
+    // без лишнего запроса, а после queue-sent её обновит глобальный обработчик.
+    if (route.name === 'limits') openLimits();
+    else openSummary();
   }
 
   function removeRecurring(id) {
@@ -2875,6 +2897,18 @@
     if (!op || op.action !== 'add_tx' || !tx || !tx.id || !receiptStore()) return;
     var localId = op.payload && op.payload.local_id;
     if (localId) receiptStore().link(receiptScope(), localId, tx.id, null);
+  });
+
+  // Категория могла сохраниться уже после перезагрузки или с другого экрана:
+  // обновляем сводку и список, когда операция реально дошла до сервера.
+  root.addEventListener('queue-sent', function (ev) {
+    var op = ev.detail && ev.detail.op;
+    if (!op || (op.action !== 'save_category' && op.action !== 'archive_category')) return;
+    clearCache();
+    st.categories = null;
+    if (route.name === 'limits') openLimits();
+    else if (route.name === 'summary') openSummary();
+    else if (route.name === 'tx') refreshCurrentPage();
   });
 
   function openEditTx(id) {
@@ -4523,6 +4557,7 @@ document.addEventListener('click', function (ev) {
     }).then(function (result) {
       var me = result[0];
       hideLoader();
+      if (root.Queue && Queue.size()) Queue.flush();
       if (!me) render(Views.renderOnboarding(onboarding));
       else openSummary(true);
     }).catch(function (err) {

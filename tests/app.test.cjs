@@ -653,6 +653,23 @@ test('confirmed mutation supersedes a pending plans read before reloading plans'
   assert.equal(planReads, 2);
 });
 
+test('a new category is patched into the cached summary before the queue is sent', () => {
+  const env = setup();
+  env.st.month = '2026-09';
+  const f = {
+    getAttribute: () => null,
+    elements: { name: { value: 'Дети' }, icon: { value: '🏷️' }, plan: { value: '1000' } },
+    querySelector: () => ({ disabled: false }),
+  };
+  env.app.submitCategory(f);
+  const summary = env.st['summaryCache:2026-09'].data;
+  const created = summary.categories.find(c => c.name === 'Дети');
+  assert.ok(created);
+  assert.equal(created.plan, 1000);
+  assert.equal(created.fact, 0);
+  assert.equal(env.queueOps[0].action, 'save_category');
+});
+
 test('queued category and recurring acknowledgments invalidate resource cache', async () => {
   for (const kind of ['category', 'recurring']) {
     const env = setup();
@@ -667,7 +684,7 @@ test('queued category and recurring acknowledgments invalidate resource cache', 
     await env.app.loadResource('ack-probe', loader);
     await env.app.loadResource('ack-probe', loader);
     assert.equal(resourceReads, 1);
-    env.windowEvents.dispatch('queue-sent', { detail: { id: env.queueOps[0].id, result: {} } });
+    env.windowEvents.dispatch('queue-sent', { detail: { id: env.queueOps[0].id, action: env.queueOps[0].action, op: env.queueOps[0], result: {} } });
     await settled();
     await env.app.loadResource('ack-probe', loader);
     assert.equal(resourceReads, 2);
