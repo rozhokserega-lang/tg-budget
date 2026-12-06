@@ -675,11 +675,13 @@
       retry: true,
     };
     if (code === 'unauthorized') {
+      // Семейные данные стираем (доступ потерян), но очередь в localStorage
+      // остаётся: после перезапуска Mini App она уйдёт со свежим initData.
       adoptMember(null);
       opts = {
         icon: '🔒',
-        title: T('Нужен доступ из бота'),
-        text: T('Откройте приложение кнопкой «Открыть бюджет» у бота.'),
+        title: T('Вход устарел'),
+        text: T('Вход устарел. Закройте и откройте приложение заново — сохранённые записи отправятся автоматически.'),
         retry: false,
       };
     } else if (code === 'no_config') {
@@ -2911,6 +2913,17 @@
     else if (route.name === 'tx') refreshCurrentPage();
   });
 
+  // Вход устарел, но записи не потеряны: они остаются в очереди и уйдут после
+  // перезапуска Mini App, когда Telegram выдаст свежий initData.
+  var queueBlockedNoticeShown = false;
+  root.addEventListener('queue-blocked', function (ev) {
+    var err = ev.detail && ev.detail.error;
+    if (!err || err.code !== 'unauthorized' || queueBlockedNoticeShown) return;
+    queueBlockedNoticeShown = true;
+    toast(T('Записи сохранены. Закройте и откройте приложение — они отправятся автоматически.'));
+  });
+  root.addEventListener('queue-sent', function () { queueBlockedNoticeShown = false; });
+
   function openEditTx(id) {
     if (editingTx || State.isExpired()) return;
     var tx = ((st['txCache:' + st.month] || {}).data || []).find(function (t) { return t.id === id; });
@@ -4557,9 +4570,15 @@ document.addEventListener('click', function (ev) {
     }).then(function (result) {
       var me = result[0];
       hideLoader();
-      if (root.Queue && Queue.size()) Queue.flush();
-      if (!me) render(Views.renderOnboarding(onboarding));
-      else openSummary(true);
+      // Сначала досылаем сохранённые записи, потом показываем сводку:
+      // иначе загруженные до подтверждения данные выглядят как потерянные.
+      var queued = me && root.Queue && Queue.size()
+        ? Queue.flush().catch(function () {})
+        : Promise.resolve();
+      return queued.then(function () {
+        if (!me) render(Views.renderOnboarding(onboarding));
+        else openSummary(true);
+      });
     }).catch(function (err) {
       hideLoader();
       fail(err);
