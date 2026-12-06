@@ -462,6 +462,17 @@ test('queued add keeps optimistic record until confirmation and invalidates on s
   assert.equal(env.st['txCache:2026-09'].data.some(row => row.id === 'server-new' && !row._local), true);
 });
 
+test('expired session keeps the optimistic record and explains how to send it', async () => {
+  const env = setup();
+  env.app.setAddDraftForTest({ amount: '1000', category_id: 'food', note: 'cafe', date: '2026-09-22', is_shared: true, kind: 'expense' });
+  env.app.submitAdd({ querySelector: () => ({ disabled: false }) });
+  const op = env.queueOps[0];
+  env.windowEvents.dispatch('queue-blocked', { detail: { op, error: { code: 'unauthorized' } } });
+  assert.ok(env.st['txCache:2026-09'].data.some(row => row._local && row.amount === 1000),
+    'the local record stays visible while the session is stale');
+  assert.match(env.nodes.get('#toast').textContent, /Записи сохранены/);
+});
+
 test('member scope change removes pending add and delete overlays', async () => {
   const env = setup(undefined, { api: () => Promise.resolve([env.tx]) });
   env.st.member = { id: 'me', household_id: 'first' };
@@ -754,7 +765,7 @@ for (const code of ['unauthorized', 'no_household']) {
     assert.equal(env.st['txCache:2026-09'], undefined);
     assert.doesNotMatch(env.nodes.get('#screen').innerHTML, /old-family-sensitive-category/);
     assert.equal(env.nodes.get('#tabs').hidden, true);
-    if (code === 'unauthorized') assert.match(env.nodes.get('#screen').innerHTML, /Нужен доступ из бота/);
+    if (code === 'unauthorized') assert.match(env.nodes.get('#screen').innerHTML, /Вход устарел/);
     else assert.match(env.nodes.get('#screen').innerHTML, /Создать семью/);
   });
 }

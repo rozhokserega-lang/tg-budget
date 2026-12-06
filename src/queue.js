@@ -9,9 +9,14 @@
   var listeners = [];
   var busy = false;
   var lastError = null;
+  // Просроченный initData — не повод терять запись. Держим очередь и ждём,
+  // пока приложение откроют заново: тогда Telegram выдаст свежую подпись.
+  var blocked = false;
+  var retryAt = 0;
+  var retryDelay = 0;
   var TERMINAL = ['bad_amount', 'bad_category', 'bad_name', 'bad_goal', 'bad_day', 'no_category',
-    'subscription_expired', 'not_found', 'forbidden', 'unauthorized', 'bad_reminder_days',
-    'duplicate_receipt', 'bad_receipt'];
+    'subscription_expired', 'not_found', 'forbidden', 'bad_reminder_days',
+    'duplicate_receipt', 'bad_receipt', 'unknown_action'];
 
   function load() {
     try {
@@ -42,9 +47,26 @@
     save(load().filter(function (x) { return x.id !== id; }));
   }
 
+  function resetRetry() {
+    retryAt = 0;
+    retryDelay = 0;
+  }
+
+  function scheduleRetry() {
+    // Свежий initData появляется только после перезапуска Mini App, поэтому
+    // не долбим сервер каждые 15 секунд: 30 с, минута, две… до 10 минут.
+    retryDelay = retryDelay ? Math.min(retryDelay * 2, 10 * 60 * 1000) : 30 * 1000;
+    retryAt = Date.now() + retryDelay;
+  }
+
+  function dispatch(name, detail) {
+    root.dispatchEvent(new CustomEvent(name, { detail: detail }));
+  }
+
   // Отправляем строго по порядку: «удалить» не должно обогнать «создать».
-  function flush() {
+  function flush(options) {
     if (busy) return Promise.resolve();
+    if (retryAt && Date.now() < retryAt && !(options && options.force)) return Promise.resolve();
     var list = load();
     if (!list.length) return Promise.resolve();
     busy = true;
@@ -60,31 +82,57 @@
     return promise.then(function (result) {
       remove(op.id);
       lastError = null;
+      blocked = false;
+      resetRetry();
       busy = false;
-      root.dispatchEvent(new CustomEvent('queue-sent', { detail: { id: op.id, action: op.action, op: op, result: result } }));
-      if (load().length) return flush();
+      dispatch('queue-sent', { id: op.id, action: op.action, op: op, result: result });
+      if (load().length) return flush(options);
     }).catch(function (err) {
       busy = false;
       lastError = err;
       var code = (err && err.code) || 'network';
+      if (code === 'unauthorized') {
+        // Запись сохранена. Повторим, когда появится шанс получить свежую подпись.
+        blocked = true;
+        scheduleRetry();
+        dispatch('queue-blocked', { op: op, error: err });
+        return;
+      }
       if (TERMINAL.indexOf(code) !== -1) {
         // Повторять бессмысленно — снимаем операцию и просим интерфейс откатиться.
         remove(op.id);
-        root.dispatchEvent(new CustomEvent('queue-failed', { detail: { op: op, error: err } }));
+        dispatch('queue-failed', { op: op, error: err });
         return;
       }
-      root.dispatchEvent(new CustomEvent('queue-pending', { detail: { op: op, error: err } }));
+      dispatch('queue-pending', { op: op, error: err });
     });
   }
 
-  root.addEventListener('online', function () { flush(); });
+  // Принудительная попытка: сеть вернулась или окно снова активно.
+  function retry() {
+    if (!load().length) return Promise.resolve();
+    resetRetry();
+    return flush({ force: true });
+  }
+
+  root.addEventListener('online', retry);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') retry();
+    });
+  }
+  root.addEventListener('pageshow', retry);
+  root.addEventListener('focus', retry);
   setInterval(function () { if (load().length) flush(); }, 15000);
 
   root.Queue = {
     push: function (action, payload) { return enqueue(action, payload); },
     remove: remove,
     flush: flush,
+    retry: retry,
     size: function () { return load().length; },
+    ops: function () { return load(); },
+    blocked: function () { return blocked; },
     onChange: function (fn) { listeners.push(fn); },
     lastError: function () { return lastError; },
   };
