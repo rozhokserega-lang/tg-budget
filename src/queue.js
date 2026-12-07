@@ -17,6 +17,8 @@
   var TERMINAL = ['bad_amount', 'bad_category', 'bad_name', 'bad_goal', 'bad_day', 'no_category',
     'subscription_expired', 'not_found', 'forbidden', 'bad_reminder_days',
     'duplicate_receipt', 'bad_receipt', 'unknown_action'];
+  // Просроченную подпись можно переждать, неверную — нет.
+  var AUTH_RETRY = ['expired', 'future'];
 
   function load() {
     try {
@@ -63,6 +65,13 @@
     root.dispatchEvent(new CustomEvent(name, { detail: detail }));
   }
 
+  // Старый сервер не присылает причину — считаем такую ошибку временной.
+  function retryableAuth(err) {
+    var reason = err && err.reason;
+    if (!reason) return true;
+    return AUTH_RETRY.indexOf(reason) !== -1;
+  }
+
   // Отправляем строго по порядку: «удалить» не должно обогнать «создать».
   function flush(options) {
     if (busy) return Promise.resolve();
@@ -92,6 +101,13 @@
       lastError = err;
       var code = (err && err.code) || 'network';
       if (code === 'unauthorized') {
+        if (!retryableAuth(err)) {
+          // Неверная подпись/пустой initData: ретраи не помогут, откатываем.
+          blocked = false;
+          remove(op.id);
+          dispatch('queue-failed', { op: op, error: err });
+          return;
+        }
         // Запись сохранена. Повторим, когда появится шанс получить свежую подпись.
         blocked = true;
         scheduleRetry();

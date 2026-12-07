@@ -675,13 +675,19 @@
       retry: true,
     };
     if (code === 'unauthorized') {
-      // Семейные данные стираем (доступ потерян), но очередь в localStorage
-      // остаётся: после перезапуска Mini App она уйдёт со свежим initData.
+      // Семейные данные стираем (доступ потерян). Очередь в localStorage
+      // остаётся только для просроченной подписи — её переживёт перезапуск.
       adoptMember(null);
-      opts = {
+      var authRetryable = !err.reason || err.reason === 'expired' || err.reason === 'future';
+      opts = authRetryable ? {
         icon: '🔒',
         title: T('Вход устарел'),
         text: T('Вход устарел. Закройте и откройте приложение заново — сохранённые записи отправятся автоматически.'),
+        retry: false,
+      } : {
+        icon: '🔒',
+        title: T('Не удалось подтвердить вход'),
+        text: T('Откройте приложение из бота заново. Если не поможет — обновите его.'),
         retry: false,
       };
     } else if (code === 'no_config') {

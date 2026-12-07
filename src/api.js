@@ -15,7 +15,14 @@
     this.code = code || 'network';
     this.status = status || 0;
     this.data = data || null;
-    this.message = T(MESSAGES[this.code] || 'Что-то пошло не так. Попробуйте ещё раз.');
+    this.reason = (data && data.reason) || null;
+    var message = MESSAGES[this.code];
+    // Подпись неверна/отсутствует — перезапуск не поможет, не обещаем обратное.
+    if (this.code === 'unauthorized' && this.reason &&
+        this.reason !== 'expired' && this.reason !== 'future') {
+      message = 'Не удалось подтвердить вход. Откройте приложение из бота заново.';
+    }
+    this.message = T(message || 'Что-то пошло не так. Попробуйте ещё раз.');
   }
   ApiError.prototype = Object.create(Error.prototype);
   ApiError.prototype.constructor = ApiError;

@@ -473,6 +473,20 @@ test('expired session keeps the optimistic record and explains how to send it', 
   assert.match(env.nodes.get('#toast').textContent, /Записи сохранены/);
 });
 
+test('a bad signature rolls back the optimistic record', () => {
+  const env = setup();
+  env.app.setAddDraftForTest({ amount: '500', category_id: 'food', note: 'tea', date: '2026-09-22', is_shared: true, kind: 'expense' });
+  env.app.submitAdd({ querySelector: () => ({ disabled: false }) });
+  const op = env.queueOps[0];
+  assert.ok(env.st['txCache:2026-09'].data.some(row => row._local),
+    'the record is visible until the server rejects it');
+  env.windowEvents.dispatch('queue-failed', {
+    detail: { op, error: { code: 'unauthorized', reason: 'bad_signature', message: 'Не удалось подтвердить вход.' } },
+  });
+  assert.equal(env.st['txCache:2026-09'].data.some(row => row._local), false,
+    'a permanent auth failure removes the local record');
+});
+
 test('member scope change removes pending add and delete overlays', async () => {
   const env = setup(undefined, { api: () => Promise.resolve([env.tx]) });
   env.st.member = { id: 'me', household_id: 'first' };
