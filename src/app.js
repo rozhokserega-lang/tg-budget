@@ -532,6 +532,8 @@
 
   function applyRouteUi() {
     var inApp = !!st.member;
+    if (root.Desktop) root.Desktop.route(route.name === 'add' ? 'summary' : route.name === 'months' || route.name === 'report' ? (route.from === 'tx' ? 'tx' : 'summary') : route.name === 'limits' ? 'settings' : route.name, inApp);
+    el.screen.setAttribute('data-route', route.name);
     if (pageRefresh && refreshPageKey !== screenKey()) { el.screen.classList.remove('screen--refreshing'); el.screen.removeAttribute('aria-busy'); }
     el.header.hidden = true;
     el.tabs.hidden = !inApp;
@@ -626,6 +628,7 @@
     var selection = search ? [search.selectionStart, search.selectionEnd] : null;
     el.screen.innerHTML = html;
     paintTodayTasks();
+    if (root.Desktop) root.Desktop.refresh();
     el.screen.scrollTop = scroll;
     if (search) {
       var input = el.screen.querySelector('#tx-search');
@@ -4001,7 +4004,7 @@ document.addEventListener('click', function (ev) {
       tx.classList.remove('tx--open');
       var r = tx.querySelector('[data-tx-row]');
       if (r) r.style.transform = '';
-      tx.querySelectorAll('[data-tx-delete],.tx__edit-inline').forEach(function (b) { b.tabIndex = -1; });
+      tx.querySelectorAll('[data-tx-delete],.tx__edit-inline').forEach(function (b) { b.tabIndex = root.Desktop && root.Desktop.isDesktop() && tx.classList.contains('finance-operation') ? 0 : -1; });
     });
   }
 
@@ -4041,7 +4044,7 @@ document.addEventListener('click', function (ev) {
   var swipeClickUntil = 0;
   el.screen.addEventListener('pointerdown', function (ev) {
     var row = ev.target.closest('.finance-operation [data-tx-row]');
-    if (!row || !ev.isPrimary || ev.button !== 0) return;
+    if (!row || !ev.isPrimary || ev.button !== 0 || (root.Desktop && root.Desktop.isDesktop())) return;
     financeSwipe = { row: row, tx: row.closest('.tx'), id: ev.pointerId,
       x: ev.clientX, y: ev.clientY, base: row.closest('.tx').classList.contains('tx--open') ? -txActionWidth(row.closest('.tx')) : 0,
       dx: 0, active: false };
@@ -4088,7 +4091,7 @@ document.addEventListener('click', function (ev) {
   }, true);
   el.screen.addEventListener('keydown', function (ev) {
     var tx = ev.target.closest('.finance-operation');
-    if (!tx) return;
+    if (!tx || (root.Desktop && root.Desktop.isDesktop())) return;
     var row = tx.querySelector('[data-tx-row]');
     if (ev.key === 'ArrowLeft' && ev.target === row) {
       ev.preventDefault(); openTxRow(tx);
@@ -4568,6 +4571,20 @@ document.addEventListener('click', function (ev) {
       ? root.Covers.loadCustom().catch(function () { return null; })
       : Promise.resolve(null);
     root.Tg.init().then(function () {
+      if (root.Desktop) root.Desktop.init({
+        toast: toast,
+        dismiss: function () { if (!el.dialog.hidden) closeDialog(false); else if (editingTx) cancelEditTx(); else closeSheet(); },
+        add: function () { if (st.member && !editingTx && !paymentBusy && el.sheet.hidden) openQuickActions(0); },
+        navigate: function (name) {
+          if (!st.member || editingTx || paymentBusy || !el.sheet.hidden || !el.dialog.hidden) return;
+          if (st.homeEdit) { st.homeEdit = false; st.homeDraft = null; }
+          if (name === 'payments') payments().open();
+          else if (name === 'tasks') taskTracker().open();
+          else if (name === 'reminders') reminders().open();
+          else if (name === 'leisure') { ++reqSeq; route = { name: 'leisure' }; root.Leisure.open(function (html) { if (route.name === 'leisure') render(html, true); }); }
+          else openTab(name);
+        }
+      });
       refreshHomeScreenStatus();
       if (!root.Tg.isInsideTelegram()) {
         console.info(T('Mini App открыт вне платформы — демо-режим.'));
