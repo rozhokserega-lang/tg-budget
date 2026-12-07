@@ -6,6 +6,9 @@
   function resolveMode(width, platform, preference) {
     preference = normalize(preference);
     if (preference !== 'auto') return preference;
+    // Telegram Desktop открывает Mini App в отдельном окне, которое часто уже
+    // 768 px. На десктопной платформе раскладку не привязываем к ширине.
+    if (/^(tdesktop|macos)$/i.test(platform || '')) return 'desktop';
     if (/^(ios|android|android_x)$/i.test(platform || '')) return width >= 1024 ? 'desktop' : 'mobile';
     return width >= 768 ? 'desktop' : 'mobile';
   }
