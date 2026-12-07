@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
-function apiError(code) {
+function apiError(code, reason) {
   const error = new Error(code);
   error.code = code;
+  if (reason) error.reason = reason;
   return error;
 }
 
@@ -126,4 +127,34 @@ test('a new write while blocked waits for an explicit retry', async () => {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(env.calls.length, 1, 'no retry loop while the session is stale');
   assert.equal(env.queue.size(), 2);
+});
+
+test('a bad signature is permanent and rolls the write back', async () => {
+  const env = setup(() => Promise.reject(apiError('unauthorized', 'bad_signature')));
+
+  env.queue.push('add_tx', { amount: 1 });
+  await env.queue.flush();
+
+  assert.equal(env.queue.size(), 0, 'a bad signature will never become valid by retrying');
+  assert.equal(env.queue.blocked(), false);
+  assert.ok(env.types().includes('queue-failed'));
+  assert.ok(!env.types().includes('queue-blocked'));
+});
+
+test('an expired signature with an explicit reason stays queued', async () => {
+  let fresh = false;
+  const env = setup(() => fresh
+    ? Promise.resolve({ id: 'server-1' })
+    : Promise.reject(apiError('unauthorized', 'expired')));
+
+  env.queue.push('add_tx', { amount: 1 });
+  await env.queue.flush();
+  assert.equal(env.queue.size(), 1);
+  assert.equal(env.queue.blocked(), true);
+  assert.ok(env.types().includes('queue-blocked'));
+
+  fresh = true;
+  await env.queue.retry();
+  assert.equal(env.queue.size(), 0);
+  assert.ok(env.types().includes('queue-sent'));
 });
