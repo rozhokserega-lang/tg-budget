@@ -509,6 +509,35 @@
       '</div></div>';
   }
 
+  // Supplemental desktop cards use the already fetched, month-scoped data.
+  function desktopDashboard(plans, transactions) {
+    if (!root.Desktop) return '';
+    function card(title, link, label, body) {
+      return '<section class="card desktop-only desktop-home-card"><header><h2>' + e(title) + '</h2>' + link + '</header>' +
+        (body || '<p class="muted">' + e(label) + '</p>') + '</section>';
+    }
+    var recent = groupByDay(transactions || []).reduce(function (rows, group) { return rows.concat(group.items); }, []).slice(0, 5);
+    var operations = recent.map(function (tx) {
+      var income = tx.categories && tx.categories.kind === 'income';
+      return '<div class="desktop-home-row"><span>' + e(tx.note || (tx.categories && tx.categories.name) || T('Без категории')) +
+        '<small>' + e(Fmt.dayLabel(tx.occurred_on)) + (tx._local ? ' · ' + e(T('отправляется')) : '') + '</small></span><strong class="' + (income ? 'amount--pos' : 'amount--neg') +
+        '">' + e(Fmt.signedMoney(tx.amount, income)) + '</strong></div>';
+    }).join('');
+    var rest = plans && plans.restPayments;
+    var definitions = (rest && rest.payments) || [];
+    var payments = ((rest && rest.occurrences) || []).filter(function (o) {
+      var def = definitions.find(function (p) { return p.id === o.payment_id; });
+      return o.due_on >= Fmt.todayIso() && o.status !== 'paid' && o.status !== 'paused' && !(def && def.paused);
+    }).sort(function (a,b) { return a.due_on.localeCompare(b.due_on); }).slice(0,5);
+    var paymentRows = payments.map(function (o) {
+      var amount = o.currency ? new Intl.NumberFormat('ru', {style:'currency',currency:o.currency}).format(o.amount) : money(o.amount);
+      return '<div class="desktop-home-row"><span>' + e(o.name) + '<small>' + e(o.due_on) + '</small></span><strong>' + e(amount) + '</strong></div>';
+    }).join('');
+    return card('Последние операции','<button type="button" class="btn btn--sm" data-tab="tx">Все</button>', transactions ? 'Нет операций за месяц' : 'Загрузка операций…',operations) +
+      card('Ближайшие платежи','<button type="button" class="btn btn--sm" data-action="module-open" data-module="payments">Все</button>',plans ? 'Нет предстоящих платежей в текущем месяце' : 'Загрузка платежей…',paymentRows) +
+      '<section class="card desktop-only desktop-home-card"><header><h2>Напоминания</h2><button type="button" class="btn btn--sm" data-action="module-open" data-module="reminders">Все</button></header><div data-desktop-reminders><p class="muted">Загрузка напоминаний…</p></div></section>';
+  }
+
   // expandedCat: { id, rows } — раскрытая категория и её записи за месяц.
   function renderSummary(s, plans, expandedCat, transactions, categoryView) {
     var st = State.get();
@@ -623,7 +652,7 @@
       var content = blockMap[id] || '';
       return edit ? editBlock(id, content, index) : content;
     }).join('');
-    return dueBanner(plans) + monthNav(st.month) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>');
+    return dueBanner(plans) + monthNav(st.month) + toolbar + body + (edit ? '' : '<section class="section card today-tasks" data-today-tasks aria-label="Задачи на сегодня"></section>' + desktopDashboard(plans, transactions));
 
   }
 
@@ -1887,7 +1916,7 @@
             '</div></div>');
     }
     if (section === 'budget') content = limitsCard();
-    if (section === 'interface') content = '<h2>' + e(T('Настройка главной страницы')) + '</h2><button type="button" class="btn btn--primary" data-action="home-edit">' + e(T('Порядок блоков')) + '</button><div class="home-category-sort"><span class="home-category-sort__label">' + e(T('Сортировка')) + '</span><select class="currency-row__select home-category-sort__select" data-home-category-sort aria-label="' + e(T('Сортировка категорий')) + '">' + ['default', 'amount'].map(function (mode) { return '<option value="' + mode + '"' + ((st.homeCategorySort || 'default') === mode ? ' selected' : '') + '>' + e(T(mode === 'amount' ? 'По сумме' : 'По умолчанию')) + '</option>'; }).join('') + '</select></div>';
+    if (section === 'interface') content = (root.Desktop ? root.Desktop.settings() : '') + '<h2>' + e(T('Настройка главной страницы')) + '</h2><button type="button" class="btn btn--primary" data-action="home-edit">' + e(T('Порядок блоков')) + '</button><div class="home-category-sort"><span class="home-category-sort__label">' + e(T('Сортировка')) + '</span><select class="currency-row__select home-category-sort__select" data-home-category-sort aria-label="' + e(T('Сортировка категорий')) + '">' + ['default', 'amount'].map(function (mode) { return '<option value="' + mode + '"' + ((st.homeCategorySort || 'default') === mode ? ' selected' : '') + '>' + e(T(mode === 'amount' ? 'По сумме' : 'По умолчанию')) + '</option>'; }).join('') + '</select></div>';
     if (section === 'appearance') content = (root.Appearance ? root.Appearance.render() : '') + themeCard() + coverCard() + languageCard() + currencyCard();
 
     if (section === 'notifications') content = notificationsCard(notif);

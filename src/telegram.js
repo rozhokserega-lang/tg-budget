@@ -124,7 +124,7 @@
   function syncSafeAreas() {
     if (!tg) return;
     var style = document.documentElement.style;
-    ['top', 'bottom'].forEach(function (edge) {
+    ['top', 'bottom', 'left', 'right'].forEach(function (edge) {
       var safe = Number((tg.safeAreaInset || {})[edge]) || 0;
       var content = Number((tg.contentSafeAreaInset || {})[edge]) || 0;
       style.setProperty('--tg-safe-' + edge, Math.max(0, safe) + 'px');

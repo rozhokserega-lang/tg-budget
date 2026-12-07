@@ -16,7 +16,34 @@
         s.month = root.Fmt.todayIso().slice(0, 7); formScope = null; formSnapshot = null; formKey = null;
       }
     }
-    function paint() { if (host.active()) host.render(V.page(s), true); }
+    function paint() {
+      if (host.active()) host.render(V.page(s), true);
+      if (host.paintHome) host.paintHome();
+    }
+    var homeRequest, homeAt = 0, homeScope = null;
+    function loadHome(force) {
+      reset();
+      if (homeRequest && homeScope === scope) return homeRequest;
+      if (!force && homeScope === scope && homeAt && Date.now() - homeAt < 300000) return Promise.resolve();
+      if (homeScope !== scope) homeAt = 0;
+      homeScope = scope;
+      var owner = scope;
+      var request = load().then(function () { if (owner === scope && s.data && !s.error) homeAt = Date.now(); })
+        .finally(function () { if (homeRequest === request) homeRequest = null; });
+      homeRequest = request;
+      return request;
+    }
+    function homeHtml() {
+      if (scope !== host.scope() || !s.data) return '<p class="muted">' + (s.error ? 'Не удалось загрузить напоминания' : s.loading ? 'Загрузка напоминаний…' : 'Нет данных о напоминаниях') + '</p>';
+      var defs = s.data.reminders;
+      var rows = s.data.occurrences.filter(function (o) {
+        return Date.parse(o.due_at) >= Date.now() && defs.some(function (p) { return p.id === o.reminder_id && !p.paused; });
+      }).sort(function (a,b) { return a.due_at.localeCompare(b.due_at); }).slice(0,5);
+      return rows.map(function (o) {
+        var def = defs.find(function (p) { return p.id === o.reminder_id; });
+        return '<div class="desktop-home-row"><span>' + root.Fmt.escapeHtml(def.title) + '<small>' + root.Fmt.escapeHtml(o.date || '') + '</small></span></div>';
+      }).join('') || '<p class="muted">Нет предстоящих напоминаний</p>';
+    }
     function load() {
       reset();
       var gen = ++generation, owner = scope;
@@ -142,6 +169,6 @@
       if (formSnapshot && formSnapshot.server) p.server = formSnapshot.server;
       return mutate('save', { reminder: p, idempotency_key: formKey }, form);
     }
-    return { open: function () { host.enter(); reset(); return load(); }, refresh: load, action: action, submit: submit };
+    return { homeHtml:homeHtml, loadHome:loadHome, open: function () { host.enter(); reset(); return load(); }, refresh: load, action: action, submit: submit };
   } };
 })(window);

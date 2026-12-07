@@ -1,0 +1,30 @@
+/** Budget Pairs icons: shared mobile category artwork and rounded desktop controls. */
+(function(root){
+  var categoryArtwork = {
+    '🛒': '<path class="category-art__fill" d="M8 12h26l-3 14H12z"/><path d="M5 7h4l4 22h19M12 17h20M18 13l2 12m7-12-2 12"/><circle cx="16" cy="34" r="2"/><circle cx="29" cy="34" r="2"/><path d="M17 10V6m6 4V4m6 6V7"/>',
+    '🏠': '<path class="category-art__fill" d="M9 18 21 7l12 11v17H9z"/><path d="m5 19 16-14 16 14M10 16v19h22V16M17 35V24h8v11M27 7V4h5v8"/><path d="M14 19h3m8 0h3"/>',
+    '🚌': '<rect class="category-art__fill" x="9" y="5" width="24" height="30" rx="6"/><rect x="9" y="5" width="24" height="30" rx="6"/><path d="M10 22h22M21 11v11M14 9h14M7 15H5v7h3m27-7h2v7h-3M13 35v3m16-3v3"/><circle cx="15" cy="28" r="2"/><circle cx="27" cy="28" r="2"/>',
+    '☕': '<path class="category-art__fill" d="M9 17h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z"/><path d="M9 17h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8zM31 19h3a5 5 0 0 1 0 10h-4M6 38h29M15 11c-4-4 4-4 0-8m7 8c-4-4 4-4 0-8"/>',
+    '💊': '<path class="category-art__fill" d="m10 29 17-17a8 8 0 0 1 11 11L21 40z" transform="translate(-3 -4)"/><path d="m9 20 11-11a9 9 0 0 1 13 13L22 33A9 9 0 0 1 9 20zm6-6 13 13M25 11l3-3"/><path d="M6 7v6m-3-3h6M33 32v6m-3-3h6"/>',
+    '👕': '<path class="category-art__fill" d="m14 6-10 8 6 9 5-3v17h14V20l5 3 6-9-10-8z"/><path d="m14 6-10 8 6 9 5-3v17h14V20l5 3 6-9-10-8M16 6a6 6 0 0 0 12 0M19 30h7"/>',
+    '🎬': '<rect class="category-art__fill" x="6" y="16" width="30" height="21" rx="3"/><path d="M6 17h30v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM6 17 4 9l29-6 2 8zM11 7l5 6m4-8 5 6m4-8 5 6"/><path class="category-art__solid" d="m18 22 9 5-9 5z"/>',
+    '📱': '<rect class="category-art__fill" x="12" y="4" width="21" height="34" rx="4"/><rect x="12" y="4" width="21" height="34" rx="4"/><path d="M18 8h9M20 34h5M6 14a10 10 0 0 0 0 14m3-11a6 6 0 0 0 0 8M18 17h9v9h-9z"/>',
+    '🎁': '<path class="category-art__fill" d="M7 20h28v17H7zM5 13h32v8H5z"/><path d="M7 21v16h28V21M5 13h32v8H5zM21 13v24M21 13C7 15 8 1 16 5c4 2 5 8 5 8zm0 0C35 15 34 1 26 5c-4 2-5 8-5 8z"/>',
+    '🧺': '<path class="category-art__fill" d="M5 17h32l-5 20H10z"/><path d="M5 17h32l-5 20H10zM11 17l6-12m14 12L25 5M15 23l1 8m10-8-1 8m-4-8v8M4 17h34"/>',
+    '✈️': '<path class="category-art__fill" d="m5 22 13-5 1-11a3 3 0 0 1 6 0l1 11 12 5v5l-13-3-1 9 5 3v3l-8-2-8 2v-3l5-3-1-9-12 3z"/><path d="m5 22 13-5 1-11a3 3 0 0 1 6 0l1 11 12 5v5l-13-3-1 9 5 3v3l-8-2-8 2v-3l5-3-1-9-12 3z"/>',
+    '📦': '<path class="category-art__fill" d="m5 12 16-8 16 8v19l-16 8-16-8z"/><path d="m5 12 16-8 16 8v19l-16 8-16-8zM5 12l16 8 16-8M21 20v19M13 8l16 8v8M10 27l5 3"/>',
+    '💼': '<rect class="category-art__fill" x="5" y="12" width="32" height="24" rx="4"/><rect x="5" y="12" width="32" height="24" rx="4"/><path d="M14 12V6h14v6M5 21l12 4m8 0 12-4M18 21h6v7h-6zM11 32h5"/>',
+    '🧩': '<path class="category-art__fill" d="M7 8h11a5 5 0 1 1 9 0h8v12a5 5 0 1 0 0 9v8H23a5 5 0 1 0-9 0H7V25a5 5 0 1 0 0-9z"/><path d="M7 8h11a5 5 0 1 1 9 0h8v12a5 5 0 1 0 0 9v8H23a5 5 0 1 0-9 0H7V25a5 5 0 1 0 0-9z"/>',
+    '🏆': '<path class="category-art__fill" d="M12 5h18v11a9 9 0 0 1-18 0z"/><path d="M12 5h18v11a9 9 0 0 1-18 0zM12 9H5v5a8 8 0 0 0 9 8m16-13h7v5a8 8 0 0 1-9 8M21 25v9m-8 4v-4h16v4z"/><path d="m21 10 1 3 4 1-3 2 1 4-3-2-3 2 1-4-3-2 4-1z"/>',
+    '➕': '<rect class="category-art__fill" x="5" y="9" width="32" height="26" rx="5"/><rect x="5" y="9" width="32" height="26" rx="5"/><path d="M5 16h32M21 21v9m-5-4h10M10 5h20"/>',
+  };
+  var controls = {"home": "<path d=\"m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z\"/>", "wallet": "<path d=\"M4 6V5a2 2 0 0 1 2-2h13v4M4 7h16v14H5a2 2 0 0 1-2-2V7z\"/><path d=\"M20 11h-5v6h5M16 14h.01\"/>", "goals": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 8-8m-1-3v4h4\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2\"/>", "check": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><path d=\"m7 12 3 3 7-7\"/>", "bell": "<path d=\"M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4M12 2v2\"/>", "settings": "<path d=\"m9 3-1 3-3 1 1 3-2 2 2 2-1 3 3 1 1 3h6l1-3 3-1-1-3 2-2-2-2 1-3-3-1-1-3z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "help": "<path d=\"M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 0 1 19 0zM9 8a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01\"/>", "income": "<path d=\"M12 3v16m-6-6 6 6 6-6M4 21h16\"/>", "expense": "<path d=\"M12 21V5m-6 6 6-6 6 6M4 3h16\"/>", "edit": "<path d=\"m4 16-1 5 5-1L20 8l-4-4zM13 7l4 4\"/>", "delete": "<path d=\"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7\"/>"};
+  var names = {'🛒':'Продукты','🏠':'Жильё','🚌':'Транспорт','☕':'Кафе','💊':'Здоровье','👕':'Одежда','🎬':'Развлечения','📱':'Связь','🎁':'Подарки','🧺':'Дом и быт','✈️':'Путешествия','📦':'Прочее','💼':'Работа','🧩':'Подработка','🏆':'Премия','➕':'Другие доходы'};
+  var tones = {'🛒':'green','🏠':'purple','🚌':'blue','☕':'amber','💊':'rose','👕':'purple','🎬':'purple','📱':'blue','🎁':'rose','🧺':'amber','✈️':'blue','📦':'slate','💼':'green','🧩':'green','🏆':'amber','➕':'green'};
+  var tag = '<path class="category-art__fill" d="M7 5h17l13 15-17 17L5 22V7z"/><path d="M7 5h17l13 15-17 17L5 22V7z"/><circle cx="14" cy="14" r="3"/>';
+  function category(c){return '<svg class="category-art" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(categoryArtwork[c && c.icon]||tag)+'</svg>';}
+  function icon(name){return '<svg class="budget-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(controls[name]||controls.wallet)+'</svg>';}
+  root.BudgetIcons={icon:icon,category:category,tone:function(c){return tones[c && c.icon]||'purple';},choices:Object.keys(names).map(function(key){return {value:key,label:names[key],icon:key};})};
+})(window);
+
+// Loaded before both desktop entry points and shared module controllers.

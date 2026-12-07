@@ -1,0 +1,102 @@
+/* VK desktop.css sidebar geometry adapted to Telegram's existing tokens and shell. */
+.desktop-settings {display:grid;gap:12px;margin:0 0 24px}
+.desktop-settings label {display:grid;gap:8px}
+[data-interface="desktop"] .app {max-width:none}
+[data-interface="desktop"] .app--has-tabs .screen {padding-bottom:24px}
+[data-interface="desktop"] body.app--has-tabs .app {display:grid;grid-template-columns:var(--desktop-sidebar-width) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+[data-interface="desktop"] {--desktop-sidebar-width:224px;--desktop-safe-left:calc(max(env(safe-area-inset-left,0px),var(--tg-safe-left,0px)) + var(--tg-content-safe-left,0px));--desktop-safe-right:calc(max(env(safe-area-inset-right,0px),var(--tg-safe-right,0px)) + var(--tg-content-safe-right,0px))}
+[data-interface="desktop"][data-desktop-collapsed="true"],[data-interface="desktop"][data-desktop-size="compact"],[data-interface="desktop"][data-desktop-size="narrow"] {--desktop-sidebar-width:64px}
+[data-interface="desktop"] .d-side {grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto;padding:calc(14px + var(--safe-top)) 8px calc(14px + var(--safe-bottom));border-right:1px solid var(--c-border);background:var(--c-bg);z-index:21}
+[data-interface="desktop"] .d-brand {display:flex;align-items:center;gap:10px;font-weight:700;padding:4px 8px 16px}
+.d-brand img {width:34px;height:34px;flex:none}
+.d-side nav {display:flex;flex-direction:column;gap:4px;flex:1}
+.d-nav__item {display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:44px;border-radius:12px;padding:10px;color:var(--c-text);font-weight:500;overflow-wrap:anywhere}
+.d-nav__item svg {width:22px;height:22px;flex:none}
+.d-nav__item.is-active {background:var(--c-card-strong);color:var(--c-accent);font-weight:700}
+.d-nav__item:hover {background:var(--c-card)}
+.d-add {background:var(--c-accent);color:var(--c-accent-text)}
+.d-add:hover {background:var(--c-accent);filter:brightness(.92)}
+[data-interface="desktop"] .tabs {display:none!important}
+[data-interface="desktop"] .screen-viewport {grid-column:2;grid-row:1;min-width:0;background:transparent;container-type:inline-size}
+[data-interface="desktop"] .screen {padding:calc(20px + var(--safe-top)) max(20px,var(--desktop-safe-right)) calc(24px + var(--safe-bottom)) 20px;overflow-x:hidden;min-width:0}
+[data-interface="desktop"] body:not(.app--has-tabs) .screen-viewport {width:100%;max-width:640px;margin:auto}
+[data-interface="desktop"] .sheet {align-items:center;padding:12px}
+[data-interface="desktop"] .sheet__panel {max-width:620px;max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);border-radius:20px;margin:0;padding:20px;animation:desktop-modal-in .2s ease-out}
+[data-interface="desktop"] .sheet__handle {display:none}
+[data-interface="desktop"] .sheet--closing .sheet__panel {animation:desktop-modal-out .17s ease-in forwards}
+@keyframes desktop-modal-in {from{opacity:0;transform:translateY(8px)}}
+@keyframes desktop-modal-out {to{opacity:0;transform:translateY(8px)}}
+[data-interface="desktop"] :is(button,a,input,select,textarea,[tabindex]):focus-visible {outline:2px solid var(--c-accent);outline-offset:2px}
+[data-interface="desktop"] .leisure {max-width:none}
+[data-interface="desktop"] .module-grid--grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+[data-interface="desktop"] .leisure__cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+[data-interface="desktop"] :is(.tasks [data-task-fab],.reminder-fab) {position:static;margin:12px 0;justify-self:end}
+[data-interface="desktop"] :is(.payments,.tasks,.reminders) {padding-bottom:20px}
+[data-interface="desktop"][data-desktop-collapsed="true"] .d-side :is(.d-brand span,.d-nav__item span),
+[data-interface="desktop"][data-desktop-size="compact"] .d-side :is(.d-brand span,.d-nav__item span),
+[data-interface="desktop"][data-desktop-size="narrow"] .d-side :is(.d-brand span,.d-nav__item span) {display:none}
+[data-interface="desktop"] .d-side [data-desktop-fullscreen] {font-size:11px}
+[data-interface="desktop"][data-desktop-size="narrow"] .screen {padding-inline:8px}
+@container (min-width: 680px) {
+  [data-interface="desktop"] .screen[data-route="summary"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start;align-items:start}
+  [data-interface="desktop"] .screen[data-route="summary"] > :is(.month-nav,.due,.home-toolbar,.categories-section) {grid-column:1/-1}
+  [data-interface="desktop"] .screen[data-route="summary"] > * {min-width:0;margin:0}
+  [data-interface="desktop"] .finance-page {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}
+  [data-interface="desktop"] .reminders {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  [data-interface="desktop"] .reminders > * {grid-column:1/-1;min-width:0}
+  [data-interface="desktop"] .reminders .reminder-calendar {grid-column:1;grid-row:3/5}
+  [data-interface="desktop"] .reminders [data-reminder-region="filters"] {grid-column:2;grid-row:3}
+  [data-interface="desktop"] .reminders [data-reminder-region="timeline"] {grid-column:2;grid-row:4}
+  [data-interface="desktop"] .tasks {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  [data-interface="desktop"] .tasks > * {grid-column:1/-1;min-width:0}
+  [data-interface="desktop"] .tasks .task-group {grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-interface="desktop"] .sheet__panel,[data-interface="desktop"] .d-nav__item {animation:none!important;transition:none!important}
+}
+[data-interface="desktop"] body.app--has-tabs .app {padding-left:var(--desktop-safe-left)}
+[data-interface="desktop"] body.app--has-tabs .screen {padding-bottom:calc(24px + var(--safe-bottom))}
+[data-interface="desktop"] .sheet--quick-actions .sheet__panel {max-width:390px;overflow:auto}
+[data-interface="desktop"] .finance-operation {display:flex;align-items:stretch;gap:4px}
+[data-interface="desktop"] .finance-operation .tx__row {flex:1;min-width:0;transform:none!important}
+[data-interface="desktop"] .finance-operation :is(.tx__edit-inline,.tx__delete-inline) {position:static;inset:auto;width:44px;flex:none;overflow:hidden;font-size:0;opacity:1;visibility:visible;border-radius:12px}
+[data-interface="desktop"] .finance-operation .tx__body {overflow-wrap:anywhere}
+[data-interface="desktop"] .finance-operation .tx__head {flex-wrap:wrap}
+[data-interface="desktop"] .finance-operation .tx__delete-inline {color:white}
+[data-interface="desktop"] .finance-operation .tx__edit-inline {color:var(--c-income)}
+@container (min-width: 680px) {
+  [data-interface="desktop"] .finance-page > :is(.month-nav,.report-entry,.sync-note) {grid-column:1/-1}
+  [data-interface="desktop"] .finance-page > :is(.finance-stats,.finance-breakdown) {grid-column:1}
+  [data-interface="desktop"] .finance-page .finance-ledger {grid-column:2;grid-row:span 2;min-width:0}
+  [data-interface="desktop"] .finance-page {grid-auto-flow:dense}
+  [data-interface="desktop"] .profile-menu {max-width:850px}
+  [data-interface="desktop"] .screen[data-route="summary"] > .categories-section {grid-column:1/-1}
+}
+@container (min-width: 1100px) {
+  [data-interface="desktop"] .screen[data-route="summary"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+  [data-interface="desktop"] .screen[data-route="summary"] > .categories-section {grid-column:span 2}
+}
+.desktop-only {display:none}
+[data-interface="desktop"] .desktop-only {display:block}
+[data-interface="desktop"] .desktop-home-card {border-radius:16px;padding:16px}
+.desktop-home-card header {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.desktop-home-card h2 {font-size:16px}
+.desktop-home-row {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--c-border);padding:10px 0}
+.desktop-home-row span {min-width:0;overflow-wrap:anywhere}
+.desktop-home-row small {display:block;color:var(--c-hint);font-size:12px}
+.desktop-home-row strong {white-space:nowrap}
+[data-interface="desktop"] .screen[data-route="add"] .entry-form {max-width:720px;margin:0 auto;background:var(--c-bg);padding:clamp(12px,3vw,28px);border:1px solid var(--c-border);border-radius:20px}
+
+/* Reuse the existing entry route and form as a modal, without cloning its DOM. */
+[data-interface="desktop"][data-desktop-entry="true"] #screen-viewport {
+  position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;
+  width:100%;max-width:none;margin:0;background:rgb(0 0 0 / .55);overflow:hidden;
+  padding:calc(16px + var(--safe-top)) max(16px,var(--desktop-safe-right)) calc(16px + var(--safe-bottom)) max(16px,var(--desktop-safe-left));
+}
+[data-interface="desktop"][data-desktop-entry="true"] #screen {
+  flex:none;width:min(100%,720px);height:auto;max-height:100%;padding:0;
+  border-radius:20px;background:var(--c-bg);box-shadow:0 24px 70px rgb(0 0 0 / .32);
+}
+[data-interface="desktop"][data-desktop-entry="true"] #screen .entry-form {width:100%;max-width:none;border:0}
+[data-interface="desktop"][data-desktop-entry="true"] .d-side {pointer-events:none}
+[data-interface="desktop"][data-desktop-entry="true"] .entry-form .cat-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}
