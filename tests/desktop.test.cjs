@@ -10,12 +10,15 @@ function setup(storage = new Map(), width = 1280, platform = 'tdesktop') {
   vm.runInNewContext(source,{window});
   return {desktop:window.Desktop,doc,attributes,storage};
 }
-test('automatic interface considers Telegram platform and actual window width',()=>{
+test('automatic interface always uses the desktop shell inside Telegram Desktop',()=>{
   const {desktop:d}=setup();
-  for(const width of [360,390,767]) assert.equal(d.resolveMode(width,'tdesktop','auto'),'mobile');
-  for(const width of [768,1024,1280,1366,1440,1920,2560]) assert.equal(d.resolveMode(width,'tdesktop','auto'),'desktop');
+  for(const width of [360,390,767,768,1024,1280,2560]) assert.equal(d.resolveMode(width,'tdesktop','auto'),'desktop');
+  assert.equal(d.resolveMode(390,'macos','auto'),'desktop');
   assert.equal(d.resolveMode(844,'ios','auto'),'mobile');
   assert.equal(d.resolveMode(1024,'android','auto'),'desktop');
+  assert.equal(d.resolveMode(1024,'unknown','auto'),'desktop');
+  assert.equal(d.resolveMode(400,'unknown','auto'),'mobile');
+  assert.equal(d.resolveMode(400,'weba','auto'),'mobile');
   assert.equal(d.resolveMode(1024,'unknown','invalid'),'desktop');
 });
 test('manual preferences persist, apply on narrow windows and survive width changes',()=>{
