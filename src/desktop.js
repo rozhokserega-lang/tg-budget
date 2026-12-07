@@ -6,9 +6,9 @@
   function resolveMode(width, platform, preference) {
     preference = normalize(preference);
     if (preference !== 'auto') return preference;
-    // Telegram Desktop открывает Mini App в отдельном окне, которое часто уже
-    // 768 px. На десктопной платформе раскладку не привязываем к ширине.
-    if (/^(tdesktop|macos)$/i.test(platform || '')) return 'desktop';
+    // Telegram Desktop открывает Mini App в окне шириной около 376 px — как
+    // телефон. Боковая панель там только мешает, поэтому десктопная оболочка
+    // включается, когда окно действительно широкое.
     if (/^(ios|android|android_x)$/i.test(platform || '')) return width >= 1024 ? 'desktop' : 'mobile';
     return width >= 768 ? 'desktop' : 'mobile';
   }
@@ -53,8 +53,16 @@
       button.hidden = !supported();
       button.disabled = pending;
       var label = sdk && sdk.isFullscreen ? 'Выйти из полного экрана' : 'Полный экран';
-      button.textContent = label;
+      // Иконка + подпись: в свёрнутом рейле подпись скрывает CSS, но текст
+      // не должен оставаться без иконки.
+      var text = button.querySelector('span');
+      if (!text) {
+        button.innerHTML = (root.BudgetIcons ? root.BudgetIcons.icon('fullscreen') : '') + '<span></span>';
+        text = button.querySelector('span');
+      }
+      if (text && text.textContent !== label) text.textContent = label;
       button.title = label;
+      button.setAttribute('aria-label', label);
     });
     if (previousMode !== mode && callbacks && callbacks.modeChanged) callbacks.modeChanged(mode);
   }
