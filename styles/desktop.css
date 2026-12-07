@@ -17,8 +17,8 @@
 .d-add {background:var(--c-accent);color:var(--c-accent-text)}
 .d-add:hover {background:var(--c-accent);filter:brightness(.92)}
 [data-interface="desktop"] .tabs {display:none!important}
-[data-interface="desktop"] .screen-viewport {grid-column:2;grid-row:1;min-width:0;background:transparent}
-[data-interface="desktop"] .screen {padding:calc(20px + var(--safe-top)) max(20px,var(--desktop-safe-right)) calc(24px + var(--safe-bottom)) 20px;overflow-x:hidden;min-width:0;container-type:inline-size}
+[data-interface="desktop"] .screen-viewport {grid-column:2;grid-row:1;min-width:0;background:transparent;container-type:inline-size}
+[data-interface="desktop"] .screen {padding:calc(20px + var(--safe-top)) max(20px,var(--desktop-safe-right)) calc(24px + var(--safe-bottom)) 20px;overflow-x:hidden;min-width:0}
 [data-interface="desktop"] body:not(.app--has-tabs) .screen-viewport {width:100%;max-width:640px;margin:auto}
 [data-interface="desktop"] .sheet {align-items:center;padding:12px}
 [data-interface="desktop"] .sheet__panel {max-width:620px;max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);border-radius:20px;margin:0;padding:20px;animation:desktop-modal-in .2s ease-out}
@@ -86,3 +86,17 @@
 .desktop-home-row small {display:block;color:var(--c-hint);font-size:12px}
 .desktop-home-row strong {white-space:nowrap}
 [data-interface="desktop"] .screen[data-route="add"] .entry-form {max-width:720px;margin:0 auto;background:var(--c-bg);padding:clamp(12px,3vw,28px);border:1px solid var(--c-border);border-radius:20px}
+
+/* Reuse the existing entry route and form as a modal, without cloning its DOM. */
+[data-interface="desktop"][data-desktop-entry="true"] #screen-viewport {
+  position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;
+  width:100%;max-width:none;margin:0;background:rgb(0 0 0 / .55);overflow:hidden;
+  padding:calc(16px + var(--safe-top)) max(16px,var(--desktop-safe-right)) calc(16px + var(--safe-bottom)) max(16px,var(--desktop-safe-left));
+}
+[data-interface="desktop"][data-desktop-entry="true"] #screen {
+  flex:none;width:min(100%,720px);height:auto;max-height:100%;padding:0;
+  border-radius:20px;background:var(--c-bg);box-shadow:0 24px 70px rgb(0 0 0 / .32);
+}
+[data-interface="desktop"][data-desktop-entry="true"] #screen .entry-form {width:100%;max-width:none;border:0}
+[data-interface="desktop"][data-desktop-entry="true"] .d-side {pointer-events:none}
+[data-interface="desktop"][data-desktop-entry="true"] .entry-form .cat-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}

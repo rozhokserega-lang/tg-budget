@@ -13,7 +13,7 @@
   function write(key, value) { try { root.localStorage.setItem(key, value); } catch (_) {} }
   var preference = normalize(read(KEY)), collapsed = read(COLLAPSED) === '1';
   var doc = root.document, sdk, sidebar, nav, frame, pending = false, timer, unavailable = false;
-  var current = '', signedIn = false, callbacks;
+  var current = '', signedIn = false, callbacks, entryOpen = false, syncModal = function () {};
   var entries = [
     ['summary','Главная','home'], ['tx','Финансы','wallet'], ['plans','Модули','goals'],
     ['payments','Платежи','wallet'], ['reminders','Напоминания','bell'], ['tasks','Трекер задач','check'],
@@ -34,7 +34,17 @@
     });
     doc.documentElement.setAttribute('data-desktop-size', width < 768 ? 'narrow' : width < 1024 ? 'compact' : width < 1440 ? 'normal' : 'wide');
     doc.documentElement.setAttribute('data-desktop-collapsed', String(collapsed));
-    if (sidebar) sidebar.hidden = !signedIn || mode !== 'desktop';
+    if (sidebar) {
+      sidebar.hidden = !signedIn || mode !== 'desktop';
+      var entryModal = signedIn && mode === 'desktop' && entryOpen;
+      sidebar.inert = entryModal;
+      if (entryModal) doc.documentElement.setAttribute('data-desktop-entry', 'true');
+      else doc.documentElement.removeAttribute('data-desktop-entry');
+      var viewport = doc.querySelector('#screen-viewport');
+      if (entryModal) { viewport.setAttribute('role','dialog'); viewport.setAttribute('aria-modal','true'); viewport.setAttribute('aria-label','Финансовая операция'); }
+      else { viewport.removeAttribute('role'); viewport.removeAttribute('aria-modal'); viewport.removeAttribute('aria-label'); }
+      syncModal();
+    }
     doc.querySelectorAll('[data-interface-mode]').forEach(function (select) { select.value = preference; });
     doc.querySelectorAll('[data-desktop-fullscreen]').forEach(function (button) {
       button.hidden = !supported();
@@ -62,8 +72,8 @@
     catch (_) { finish(true); }
   }
   function setMode(value) { preference = normalize(value); write(KEY, preference); refresh(); }
-  function route(name, member) {
-    current = name; signedIn = !!member;
+  function route(name, member, rawRoute) {
+    current = name; signedIn = !!member; entryOpen = rawRoute === 'add';
     if (!sidebar) return;
     nav.querySelectorAll('[data-desktop-route]').forEach(function (button) {
       var active = button.getAttribute('data-desktop-route') === current;
@@ -99,9 +109,9 @@
     });
     // Desktop dialogs keep keyboard focus within the active overlay.
     var priorFocus = null, activeModal = null;
-    function syncModal() {
+    syncModal = function () {
       var next = !doc.querySelector('#dialog').hidden ? doc.querySelector('#dialog .dialog__box') :
-        !doc.querySelector('#sheet').hidden ? doc.querySelector('#sheet .sheet__panel') : null;
+        !doc.querySelector('#sheet').hidden ? doc.querySelector('#sheet .sheet__panel') : entryOpen ? doc.querySelector('#screen-viewport') : null;
       if (!isDesktop()) { activeModal = null; priorFocus = null; return; }
       if (next === activeModal) return;
       if (next) {
@@ -113,10 +123,11 @@
         }
       } else {
         activeModal = null;
-        if (priorFocus && priorFocus.isConnected) priorFocus.focus({preventScroll:true});
+        if (priorFocus && priorFocus.isConnected && !priorFocus.closest('[hidden]')) priorFocus.focus({preventScroll:true});
+        else if (!sidebar.hidden) { var fallback = sidebar.querySelector('[data-desktop-add]'); if (fallback) fallback.focus({preventScroll:true}); }
         priorFocus = null;
       }
-    }
+    };
     if (root.MutationObserver) {
       var observer = new root.MutationObserver(syncModal);
       ['#dialog','#sheet'].forEach(function (selector) { observer.observe(doc.querySelector(selector), {attributes:true,attributeFilter:['hidden']}); });
@@ -145,7 +156,7 @@
       sdk.onEvent('fullscreenChanged', function () { finish(false); });
       sdk.onEvent('fullscreenFailed', function (error) { if (error && error.error === 'UNSUPPORTED') unavailable = true; finish(!sdk.isFullscreen); });
     }
-    route(current, signedIn);
+    route(current, signedIn, entryOpen ? 'add' : current);
   }
   root.Desktop = {resolveMode:resolveMode, isDesktop:isDesktop, normalize:normalize, init:init, route:route, settings:settings, refresh:refresh, setMode:setMode};
 })(typeof window !== 'undefined' ? window : globalThis);

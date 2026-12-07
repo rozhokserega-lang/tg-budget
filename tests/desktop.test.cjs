@@ -50,3 +50,36 @@ test('resize updates only layout attributes without replacing route or form DOM'
   assert.equal(form.value,'unsaved');
   assert.equal(screen.scrollTop,400);
 });
+
+test('desktop entry route becomes a modal, Escape dismisses it and mobile mode restores the ordinary route',()=>{
+  const attrs = new Map(), viewportAttrs = new Map(), handlers = {};
+  const button = {isConnected:true,closest:()=>null,focus(){}};
+  const viewport = {setAttribute:(k,v)=>viewportAttrs.set(k,v),removeAttribute:k=>viewportAttrs.delete(k),contains:()=>false,focus(){doc.activeElement=this;}};
+  const nav = {querySelectorAll:()=>[]};
+  const sidebar = {hidden:true,inert:false,querySelector:s=>s==='nav'?nav:s==='[data-desktop-collapse]'?{setAttribute(){}}:button};
+  const nodes = {'#desktop-sidebar':sidebar,'#screen-viewport':viewport,'#dialog':{hidden:true},'#sheet':{hidden:true}};
+  const doc = {documentElement:{clientWidth:1280,setAttribute:(k,v)=>attrs.set(k,v),getAttribute:k=>attrs.get(k),removeAttribute:k=>attrs.delete(k)},querySelector:s=>nodes[s],querySelectorAll:()=>[],addEventListener:(k,v)=>handlers[k]=v,activeElement:button};
+  let dismiss = 0;
+  const window = {document:doc,localStorage:{getItem:()=>null,setItem(){}},BudgetIcons:{icon:()=>''},addEventListener(){}};
+  vm.runInNewContext(source,{window});
+  const d = window.Desktop;
+  d.init({dismiss(){dismiss++;},toast(){},add(){},navigate(){}});
+  d.route('summary',true,'add');
+  assert.equal(attrs.get('data-desktop-entry'),'true');
+  assert.equal(viewportAttrs.get('role'),'dialog');
+  assert.equal(viewportAttrs.get('aria-modal'),'true');
+  assert.equal(sidebar.inert,true);
+  const event = {key:'Escape',preventDefault(){this.defaultPrevented=true;}};
+  handlers.keydown(event);
+  assert.equal(dismiss,1);
+  assert.equal(event.defaultPrevented,true);
+  d.setMode('mobile');
+  assert.equal(sidebar.inert,false);
+  assert.equal(viewportAttrs.has('role'),false);
+  assert.equal(attrs.has('data-desktop-entry'),false);
+  d.setMode('desktop');
+  assert.equal(sidebar.inert,true);
+  d.route('summary',true,'summary');
+  assert.equal(sidebar.inert,false);
+  assert.equal(attrs.has('data-desktop-entry'),false);
+});

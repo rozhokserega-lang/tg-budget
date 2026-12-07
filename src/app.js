@@ -532,7 +532,7 @@
 
   function applyRouteUi() {
     var inApp = !!st.member;
-    if (root.Desktop) root.Desktop.route(route.name === 'add' ? 'summary' : route.name === 'months' || route.name === 'report' ? (route.from === 'tx' ? 'tx' : 'summary') : route.name === 'limits' ? 'settings' : route.name, inApp);
+    if (root.Desktop) root.Desktop.route(route.name === 'add' ? 'summary' : route.name === 'months' || route.name === 'report' ? (route.from === 'tx' ? 'tx' : 'summary') : route.name === 'limits' ? 'settings' : route.name, inApp, route.name);
     el.screen.setAttribute('data-route', route.name);
     if (pageRefresh && refreshPageKey !== screenKey()) { el.screen.classList.remove('screen--refreshing'); el.screen.removeAttribute('aria-busy'); }
     el.header.hidden = true;
@@ -4584,7 +4584,7 @@ document.addEventListener('click', function (ev) {
       if (root.Desktop) root.Desktop.init({
         toast: toast,
         modeChanged: function (mode) { if (mode === 'desktop' && st.member && route.name === 'summary') reminders().loadHome(false).then(paintDesktopReminders); },
-        dismiss: function () { if (!el.dialog.hidden) closeDialog(false); else if (editingTx) cancelEditTx(); else closeSheet(); },
+        dismiss: function () { if (!el.dialog.hidden) closeDialog(false); else if (editingTx) cancelEditTx(); else if (!el.sheet.hidden) closeSheet(); else if (route.name === 'add') goHome(); },
         add: function () { if (st.member && !editingTx && !paymentBusy && el.sheet.hidden && el.dialog.hidden) openQuickActions(0); },
         navigate: function (name) {
           if (!st.member || editingTx || paymentBusy || !el.sheet.hidden || !el.dialog.hidden) return;
