@@ -1162,7 +1162,7 @@
     var st = State.get();
     var pending = (root.Queue && Queue.size()) ? '<div class="sync-note">' + e(T('Изменения отправятся, когда появится связь')) + '</div>' : '';
     return '<div class="finance-page">' +
-      monthNav(st.month) + reportEntry() + pending + financeOverview(all, filter, chartMode) +
+      monthNav(st.month) + reportEntry() + pending + '<div class="finance-overview">' + financeOverview(all, filter, chartMode) + '</div>' +
       '<div class="finance-ledger">' + txControls(all, filter) +
       '<h2 class="finance-history-title">' + e(T('История')) + '</h2>' +
       '<div id="tx-results">' + txResults(all, filter, dayLimit) + '</div></div></div>';

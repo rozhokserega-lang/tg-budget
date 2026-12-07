@@ -39,7 +39,7 @@
 [data-interface="desktop"][data-desktop-size="narrow"] .screen {padding-inline:8px}
 @container (min-width: 680px) {
   [data-interface="desktop"] .screen[data-route="summary"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start;align-items:start}
-  [data-interface="desktop"] .screen[data-route="summary"] > :is(.month-nav,.due,.home-toolbar,.categories-section) {grid-column:1/-1}
+  [data-interface="desktop"] .screen[data-route="summary"] > :is(.month-nav,.due,.home-toolbar,.categories-section,.hero) {grid-column:1/-1}
   [data-interface="desktop"] .screen[data-route="summary"] > * {min-width:0;margin:0}
   [data-interface="desktop"] .finance-page {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}
   [data-interface="desktop"] .reminders {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -66,15 +66,15 @@
 [data-interface="desktop"] .finance-operation .tx__edit-inline {color:var(--c-income)}
 @container (min-width: 680px) {
   [data-interface="desktop"] .finance-page > :is(.month-nav,.report-entry,.sync-note) {grid-column:1/-1}
-  [data-interface="desktop"] .finance-page > :is(.finance-stats,.finance-breakdown) {grid-column:1}
-  [data-interface="desktop"] .finance-page .finance-ledger {grid-column:2;grid-row:span 2;min-width:0}
-  [data-interface="desktop"] .finance-page {grid-auto-flow:dense}
+  [data-interface="desktop"] .finance-page .finance-overview {grid-column:1;display:block;min-width:0}
+  [data-interface="desktop"] .finance-page .finance-ledger {grid-column:2;min-width:0}
+  [data-interface="desktop"] .finance-page {grid-auto-flow:row}
   [data-interface="desktop"] .profile-menu {max-width:850px}
   [data-interface="desktop"] .screen[data-route="summary"] > .categories-section {grid-column:1/-1}
 }
 @container (min-width: 1100px) {
   [data-interface="desktop"] .screen[data-route="summary"] {grid-template-columns:repeat(3,minmax(0,1fr))}
-  [data-interface="desktop"] .screen[data-route="summary"] > .categories-section {grid-column:span 2}
+  [data-interface="desktop"] .screen[data-route="summary"] > .categories-section {grid-column:1/-1}
 }
 .desktop-only {display:none}
 [data-interface="desktop"] .desktop-only {display:block}
@@ -100,3 +100,10 @@
 [data-interface="desktop"][data-desktop-entry="true"] #screen .entry-form {width:100%;max-width:none;border:0}
 [data-interface="desktop"][data-desktop-entry="true"] .d-side {pointer-events:none}
 [data-interface="desktop"][data-desktop-entry="true"] .entry-form .cat-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}
+
+/* Preserve mobile layout and avoid linked desktop row heights. */
+.finance-overview {display:contents}
+@container (min-width:680px) {
+  [data-interface="desktop"] .section > .categories--grid:has(> .cat-wrap) {grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+  [data-interface="desktop"] .categories--grid > .cat-wrap--open:nth-child(even) {order:calc(var(--cat-order) * 2)}
+}
