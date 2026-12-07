@@ -173,7 +173,7 @@
       scope: function () { return memberScope(st.member); },
       active: function () { return route.name === 'reminders'; },
       enter: function () { ++reqSeq; route = { name: 'reminders' }; },
-      render: renderReminders, animateComplete: animateReminderComplete, sheet: openSheet,
+      paintHome: paintDesktopReminders, render: renderReminders, animateComplete: animateReminderComplete, sheet: openSheet,
       close: function () { var was = paymentBusy; paymentBusy = false; closeSheet(); paymentBusy = was; },
       lock: function (busy) { paymentBusy = busy; el.tabs.inert = busy; },
       toast: toast, confirm: dialog, expired: State.isExpired,
@@ -628,7 +628,7 @@
     var selection = search ? [search.selectionStart, search.selectionEnd] : null;
     el.screen.innerHTML = html;
     paintTodayTasks();
-    if (root.Desktop) root.Desktop.refresh();
+    if (root.Desktop) { root.Desktop.refresh(); paintDesktopReminders(); }
     el.screen.scrollTop = scroll;
     if (search) {
       var input = el.screen.querySelector('#tx-search');
@@ -904,8 +904,14 @@
 
   // --- Экраны ---
 
+  function paintDesktopReminders() {
+    if (route.name !== 'summary' || !root.Desktop || !root.Desktop.isDesktop()) return;
+    var node = el.screen.querySelector('[data-desktop-reminders]');
+    if (node) node.innerHTML = reminders().homeHtml();
+  }
   function openSummary(force) {
     route = { name: 'summary' };
+    if (root.Desktop && root.Desktop.isDesktop()) reminders().loadHome(force);
     taskTracker().loadHome(false);
     var seq = ++reqSeq;
     var month = st.month;
@@ -3007,6 +3013,7 @@
     var values = formValues();
     var amount = Fmt.parseAmount(values.amount);
     var btn = formEl.querySelector('[type="submit"]');
+    if (btn.disabled) return;
     if (!(amount > 0) || amount > 1e9) {
       root.Tg.haptic('error');
       toast(T('Введите сумму цифрами'));
@@ -4347,7 +4354,10 @@ document.addEventListener('click', function (ev) {
     var before = [cached('summaryCache:' + month), cached('txCache:' + month), st.plans, JSON.stringify(st.member)];
     function current() { return key === screenKey() && month === st.month && seq === reqSeq && scope === memberScope(st.member); }
     var tasks;
-    if (name === 'summary') tasks = [loadSummary(month, true), loadTx(month, true), loadPlans(true), taskTracker().loadHome(true)];
+    if (name === 'summary') {
+      tasks = [loadSummary(month, true), loadTx(month, true), loadPlans(true), taskTracker().loadHome(true)];
+      if (root.Desktop && root.Desktop.isDesktop()) tasks.push(reminders().loadHome(true));
+    }
     else if (name === 'tx') tasks = [loadTx(month, true)];
     else if (name === 'plans') return Promise.resolve();
     else if (name === 'settings') {
@@ -4573,8 +4583,9 @@ document.addEventListener('click', function (ev) {
     root.Tg.init().then(function () {
       if (root.Desktop) root.Desktop.init({
         toast: toast,
+        modeChanged: function (mode) { if (mode === 'desktop' && st.member && route.name === 'summary') reminders().loadHome(false).then(paintDesktopReminders); },
         dismiss: function () { if (!el.dialog.hidden) closeDialog(false); else if (editingTx) cancelEditTx(); else closeSheet(); },
-        add: function () { if (st.member && !editingTx && !paymentBusy && el.sheet.hidden) openQuickActions(0); },
+        add: function () { if (st.member && !editingTx && !paymentBusy && el.sheet.hidden && el.dialog.hidden) openQuickActions(0); },
         navigate: function (name) {
           if (!st.member || editingTx || paymentBusy || !el.sheet.hidden || !el.dialog.hidden) return;
           if (st.homeEdit) { st.homeEdit = false; st.homeDraft = null; }

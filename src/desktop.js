@@ -27,6 +27,7 @@
   function refresh() {
     var width = doc.documentElement.clientWidth || root.innerWidth;
     var mode = resolveMode(width, sdk && sdk.platform, preference);
+    var previousMode = doc.documentElement.getAttribute('data-interface');
     doc.documentElement.setAttribute('data-interface', mode);
     doc.querySelectorAll('.finance-operation [data-tx-delete],.finance-operation .tx__edit-inline').forEach(function (button) {
       button.tabIndex = mode === 'desktop' || button.closest('.tx--open') ? 0 : -1;
@@ -42,6 +43,7 @@
       button.textContent = label;
       button.title = label;
     });
+    if (previousMode !== mode && callbacks && callbacks.modeChanged) callbacks.modeChanged(mode);
   }
   function schedule() {
     if (frame != null) return;

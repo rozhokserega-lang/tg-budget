@@ -79,3 +79,18 @@ test('rapid timeline completion sends only one request',async()=>{
  const c=root.Reminders.create({scope:()=> 'owner',active:()=>true,enter(){},render(){},lock(){},toast(){},expired:()=>false});await c.open();
  const node={getAttribute:()=> 'o'};const pending=c.action('reminder-complete',node);c.action('reminder-complete',node);await Promise.resolve();assert.equal(calls,1);finish({ok:true});await pending;
 });
+
+test('desktop home reminders share controller, deduplicate requests and isolate accounts',async()=>{
+ const {root,p}=setup(Date.parse('2026-11-03T12:00:00Z')); let calls=0,owner='owner-a';
+ root.APP_REMINDERS_ADAPTER={list:async()=>{calls++;return {reminders:[{...p,title:'Private event',id:'r'}],occurrences:[{id:'o',reminder_id:'r',date:'2026-11-04',time:'09:00',due_at:'2026-11-04T09:00:00Z'}]};}};
+ const c=root.Reminders.create({scope:()=>owner,active:()=>false,enter(){},render(){throw Error('home must not navigate');}});
+ await Promise.all([c.loadHome(),c.loadHome()]);
+ assert.equal(calls,1);
+ assert.match(c.homeHtml(),/Private event/);
+ await c.loadHome();
+ assert.equal(calls,1);
+ owner='owner-b';
+ assert.doesNotMatch(c.homeHtml(),/Private event/);
+ await c.loadHome();
+ assert.equal(calls,2);
+});

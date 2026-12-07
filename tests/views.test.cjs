@@ -689,3 +689,22 @@ test('summary links couples to the monthly report', () => {
   assert.match(html, /data-action="open-report"/);
   assert.match(html, /Отчёт за месяц/);
 });
+
+test('desktop dashboard uses existing transaction and payment data, skips paid or paused occurrences', () => {
+  const ctx = setup();
+  ctx.window.Desktop = {};
+  const today = ctx.Fmt.todayIso();
+  const rows = [tx('old', '2025-01-01', '2025-01-01'), tx('new', '2025-01-02', '2025-01-02', {note:'<recent>'})];
+  const plans = {restPayments:{payments:[{id:'p'},{id:'paused',paused:true}],occurrences:[
+    {payment_id:'p',due_on:today,name:'Upcoming real',amount:100},
+    {payment_id:'p',due_on:today,name:'Already paid',amount:100,status:'paid'},
+    {payment_id:'paused',due_on:today,name:'Paused payment',amount:100}
+  ]}};
+  const html = ctx.Views.renderSummary({categories:[],income:0,expense:0,balance:0},plans,null,rows,'list');
+  assert.match(html,/Последние операции/);
+  assert.match(html,/&lt;recent&gt;/);
+  assert.ok(html.indexOf('&lt;recent&gt;') < html.indexOf('note-old'));
+  assert.match(html,/Upcoming real/);
+  assert.doesNotMatch(html,/Already paid|Paused payment/);
+  assert.match(html,/data-desktop-reminders/);
+});
