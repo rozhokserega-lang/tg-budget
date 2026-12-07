@@ -1766,5 +1766,6 @@ test('task module opens in app, refreshes and invalidates task cache after prefe
   assert.equal(reads,2);
   await env.app.refreshCurrentPage();
   assert.equal(reads,3);
-  assert.match(env.nodes.get('#screen').innerHTML, /value="manual" selected/);
+  env.app.taskTracker().action('task-menu', {getAttribute:()=>null});
+  assert.match(env.nodes.get('#sheet-body').innerHTML, /value="manual" selected/);
 });
